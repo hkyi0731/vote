@@ -43,6 +43,11 @@ main{flex:1;display:flex;flex-direction:column;padding:8px 14px 18px;gap:12px}
 .result .win{font-size:30px;font-weight:900;padding:18px 22px;border-radius:18px;color:#fff;max-width:100%}
 .result .mine{font-size:16px;color:#cfd8e1}
 footer{text-align:center;font-size:12px;color:#5d6d7d;padding-bottom:10px}
+#showWrap{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column}
+#showWrap.on{display:flex}
+#showBox{flex:1;position:relative;overflow:hidden}
+.fx-stage .fx-cv{position:absolute;inset:0;width:100%;height:100%}
+#showCap{color:#fff;text-align:center;font-weight:900;font-size:18px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));min-height:20px}
 </style>
 </head>
 <body>
@@ -53,12 +58,24 @@ footer{text-align:center;font-size:12px;color:#5d6d7d;padding-bottom:10px}
 <main id="main">
   <div class="wait"><div class="big">⏳</div><b>連線中…</b></div>
 </main>
+<div id="showWrap"><div id="showBox"></div><div id="showCap"></div></div>
 <footer>不用登入・請保持這個頁面開著，題目出來會自動跳出</footer>
 
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
 import { connect, IS_DEMO } from './common.js';
+import { createStage, showImage, glitchTo } from './showfx.js';
+let stage=null, shownImg=null, showQ=Promise.resolve();
+function handleShow(st){
+  const w=document.getElementById('showWrap');
+  if(st.status==='show' && st.img){
+    w.classList.add('on'); if(!stage) stage=createStage(document.getElementById('showBox'));
+    document.getElementById('showCap').textContent=st.caption||'';
+    if(st.img!==shownImg){ const prev=shownImg; shownImg=st.img;
+      showQ=showQ.then(()=> prev && st.fx==='glitch' ? (navigator.vibrate&&navigator.vibrate([60,40,120]), glitchTo(stage,st.img)) : showImage(stage,st.img)).catch(e=>console.error(e)); }
+  } else { w.classList.remove('on'); shownImg=null; }
+}
 
 const main = document.getElementById('main');
 const conn = document.getElementById('conn');
@@ -70,6 +87,7 @@ function saveMine(){ try{ sessionStorage.setItem('ane_my_votes', JSON.stringify(
 myVote = getMine();
 
 function render(){
+  handleShow(state);
   clearInterval(tick);
   const st=state;
   if(st.status==='open' && Array.isArray(st.options)){

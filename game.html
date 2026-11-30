@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>魔幻森林醫院・麻醉科忘年會</title>
+<title>中國醫藥大學附設醫院・麻醉科忘年會</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=JetBrains+Mono:wght@800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -130,6 +130,12 @@ body.vitals .ov .card{width:calc(100% - clamp(190px,21vw,310px))}
 #vhs.flash .play{display:block}
 @keyframes vflash{0%{background:rgba(255,255,255,.95)}100%{background:rgba(255,255,255,0)}}
 body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop-shadow(3px 0 rgba(255,0,60,.55)) drop-shadow(-3px 0 rgba(0,220,255,.55))}
+#photoOv{position:fixed;inset:40px 0 0 0;z-index:15;background:#000;display:none;flex-direction:column}
+#photoOv.on{display:flex}
+#photoBox{flex:1;position:relative;overflow:hidden}
+.fx-stage .fx-cv{position:absolute;inset:0;width:100%;height:100%}
+#photoBar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:2}
+#photoBar .gbtn{padding:8px 20px;font-size:clamp(14px,1.5vw,18px)}
 #doorFx{position:fixed;inset:40px 0 0 0;width:100%;height:calc(100% - 40px);z-index:17;display:none;transition:opacity .6s;image-rendering:pixelated}
 #doorFx.on{display:block}
 #bang{position:fixed;inset:40px 0 0 0;z-index:16;display:none;align-items:center;justify-content:center;pointer-events:none}
@@ -141,7 +147,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 @keyframes bangIn{from{transform:scale(0) rotate(-20deg)}to{transform:scale(1) rotate(0)}}
 @keyframes bangShake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 #actBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:16;display:none;align-items:center;gap:12px;background:rgba(10,28,20,.9);border:2px solid var(--gold);
-  border-radius:99px;padding:6px 8px 6px 18px;color:#f3dfa8;font-weight:900;font-size:clamp(13px,1.5vw,18px)}
+  border-radius:99px;padding:6px;color:#f3dfa8;font-weight:900;font-size:clamp(13px,1.5vw,18px)}
 #actBar.on{display:flex}
 #actBar .gbtn{padding:6px 16px;font-size:clamp(13px,1.4vw,17px)}
 #title{position:fixed;inset:40px 0 0 0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:20px;
@@ -152,7 +158,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 </head>
 <body>
 <div id="top">
-  <h1>🌲 魔幻森林醫院</h1>
+  <h1>🌲 中國醫藥大學附設醫院</h1>
   <div class="sp"></div>
   <span class="chip" id="netChip">投票系統連線中…</span>
   <button class="tbtn" id="loginBtn" style="display:none">主持人登入</button>
@@ -168,8 +174,9 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 </div></div>
 <div id="hint"></div>
 <canvas id="doorFx"></canvas>
+<div id="photoOv"><div id="photoBox"></div><div id="photoBar"><button class="gbtn" id="photoBtn">⚡ 變成 B</button></div></div>
 <div id="bang"><div class="bb">!</div></div>
-<div id="actBar">🎭 開燈演戲中……　<button class="gbtn" id="actGo">▶ 全場投票</button></div>
+<div id="actBar"><button class="gbtn" id="actGo">▶ 開始投票</button></div>
 <div id="vhs"><div class="scan"></div><div class="trk"></div><div class="rw">◀◀ REWIND</div><div class="clk" id="vhsClock">AM 07:20</div><div class="play">PLAY ▶</div></div>
 <div id="vitals">
   <div class="vh"><span>🖥️ 病人 Monitor</span><span id="vAlarm"></span></div>
@@ -191,7 +198,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 
 <!-- title -->
 <div id="title">
-  <h2>🌲 魔幻森林醫院</h2>
+  <h2 style="font-size:clamp(28px,5vw,68px)">🌲 中國醫藥大學附設醫院</h2>
   <p>森林深處，有一間會發光的醫院。<br>今晚輪到你值班——遇到 <b style="color:#ff4d5e">❗</b> 的人就停下來看戲，<br>遇到難題，<b style="color:#3ef08a">全場用手機投票</b>決定怎麼辦。</p>
   <div class="row" style="justify-content:center">
     <button class="gbtn" id="startBtn">▶ 開始值班</button>
@@ -451,10 +458,10 @@ function onArrive(){
   if(mode!=='walk' || !M) return;
   const ch=tileAt(P.r,P.c);
   if(M.id==='outside' && ch==='E'){ held=null; run(enterHospital); return; }
-  if(M.id==='hall' && ch==='e'){ held=null; run(()=>goMap('outside',5,10,'down','🌙 魔幻森林醫院')); return; }
+  if(M.id==='hall' && ch==='e'){ held=null; run(()=>goMap('outside',5,10,'down','🌙 中國醫藥大學附設醫院')); return; }
   if(M.id==='hall' && ch==='D'){ held=null; run(enterWaiting); return; }
   if(M.id==='hall' && P.r===3 && (P.c===9||P.c===10) && doorOpen<1){ held=null; run(openWaitingDoor); return; }
-  if(M.id==='waiting' && ch==='e'){ held=null; run(()=>goMap('hall',3,10,'down','🏥 森林醫院大廳')); return; }
+  if(M.id==='waiting' && ch==='e'){ held=null; run(()=>goMap('hall',3,10,'down','🏥 醫院大廳')); return; }
   for(const t of TRIG){
     if(t.done) continue;
     if(t.area(P.r,P.c)){ if(t.once) t.done=true; held=null; run(t.fn); break; }
@@ -866,14 +873,14 @@ function vote({title,kind='dir',options,answer=null,seconds=30,marks=null}){
 async function intro(){
   mode='busy';
   loadMap('outside',10,10,'up');
-  await fadeTo(false); showBanner('🌙 魔幻森林醫院');
+  await fadeTo(false); showBanner('🌙 中國醫藥大學附設醫院');
   await wait(600);
   mode='walk';
   showHint('用方向鍵（或十字鍵）走進醫院大門 ⬆️');
 }
 async function enterHospital(){
   showHint('');
-  await goMap('hall',10,10,'up','🏥 森林醫院大廳');
+  await goMap('hall',10,10,'up','🏥 醫院大廳');
   showHint('往上走到「手術室等候室」的門口 ⬆️');
 }
 async function openWaitingDoor(){
@@ -990,6 +997,34 @@ function bigBang(){
     $('actGo').onclick=go;
   });
 }
+
+/* =================== 照片展示（A → 故障 → B） =================== */
+let FX=null; import('./showfx.js').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
+let photoStage=null;
+async function photoScene(a,b,caption=''){
+  if(!FX) return;
+  const ov=$('photoOv'); ov.classList.add('on'); if(!photoStage) photoStage=FX.createStage($('photoBox'));
+  const online = api && api.isHost();
+  if(online){ try{ await api.setState({status:'show',img:a,fx:'fade',caption,round:'show'+Date.now().toString(36)}); }catch(e){ console.error(e); } }
+  await FX.showImage(photoStage,a);
+  await waitBtn('⚡ 變成 B');
+  if(online){ try{ await api.setState({status:'show',img:b,fx:'glitch',caption}); }catch(e){ console.error(e); } }
+  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  await FX.glitchTo(photoStage,b,{sound: sound&&actx? FX.glitchSound(actx):null});
+  await waitBtn('▶ 繼續');
+  if(online){ try{ await api.setState({status:'idle'}); }catch(e){} }
+  ov.classList.remove('on');
+}
+function waitBtn(label){
+  return new Promise(res=>{
+    const b=$('photoBtn'); b.textContent=label; $('photoBar').style.display='';
+    const go=()=>{ $('photoBar').style.display='none'; document.removeEventListener('keydown',kd); b.onclick=null; res(); };
+    const kd=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } };
+    setTimeout(()=>document.addEventListener('keydown',kd),300); b.onclick=go;
+  });
+}
+// 試看效果：自由走動時按 Shift + P
+document.addEventListener('keydown',e=>{ if(e.key==='P' && e.shiftKey && mode==='walk'){ run(()=>photoScene('photoA.jpg','photoB.jpg')); } });
 
 /* =================== REWIND（錄影帶倒轉） =================== */
 const REC={on:false,t:0,acc:0,hist:[],dlg:[]};

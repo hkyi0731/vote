@@ -53,6 +53,9 @@ details{margin-top:14px}
 summary{cursor:pointer;font-weight:700;font-size:16px;padding:6px 0}
 .hint{font-size:13px;color:var(--muted);line-height:1.7}
 .hint b{color:var(--text)}
+#phPrev{position:relative;height:340px;background:#000;border-radius:12px;overflow:hidden;margin-top:12px;display:none}
+#phPrev.on{display:block}
+.fx-stage .fx-cv{position:absolute;inset:0;width:100%;height:100%}
 #fullQR{position:fixed;inset:0;background:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:9;color:#111}
 #fullQR.on{display:flex}
 #fullQR .q{width:min(70vh,80vw)}
@@ -99,6 +102,19 @@ summary{cursor:pointer;font-weight:700;font-size:16px;padding:6px 0}
       <div class="row"><button class="btn" id="startBtn">▶ 開始投票</button></div>
       <div class="msg" id="msg"></div>
     </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>📸 照片展示（大螢幕＋觀眾手機同步）</h2>
+      <label>照片 A 檔名</label><input type="text" id="phA" value="photoA.jpg">
+      <label>照片 B 檔名</label><input type="text" id="phB" value="photoB.jpg">
+      <label>說明文字（可留空）</label><input type="text" id="phCap" value="">
+      <div class="row">
+        <button class="btn" id="phShowA">① 顯示 A</button>
+        <button class="btn red" id="phToB">② ⚡ 故障變成 B</button>
+        <button class="btn ghost" id="phEnd">③ 結束展示</button>
+      </div>
+      <div class="msg" id="phMsg"></div>
+    </div>
   </div>
 
   <div>
@@ -108,6 +124,7 @@ summary{cursor:pointer;font-weight:700;font-size:16px;padding:6px 0}
         <div style="flex:1;min-width:240px"><div class="live-title" id="liveTitle">還沒開始投票</div></div>
         <div class="cd" id="cd">--</div>
       </div>
+      <div id="phPrev"></div>
       <div class="bars" id="bars"></div>
       <div class="total" id="total"></div>
       <div class="result" id="result"></div>
@@ -145,6 +162,16 @@ summary{cursor:pointer;font-weight:700;font-size:16px;padding:6px 0}
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
 import { connect, IS_DEMO } from './common.js';
+import { createStage, showImage, glitchTo, glitchSound } from './showfx.js';
+let phStage=null, phShown=null, phQ=Promise.resolve(), actx=null;
+function hostShow(st){
+  const box=document.getElementById('phPrev');
+  if(st.status==='show' && st.img){
+    box.classList.add('on'); if(!phStage) phStage=createStage(box);
+    if(st.img!==phShown){ const prev=phShown; phShown=st.img;
+      phQ=phQ.then(()=> prev && st.fx==='glitch' ? glitchTo(phStage,st.img,{sound: actx? glitchSound(actx):null}) : showImage(phStage,st.img)).catch(e=>{ console.error(e); document.getElementById('phMsg').textContent='❌ 找不到照片：'+st.img+'（檔名對嗎？有上傳到 GitHub 嗎？）'; }); }
+  } else { box.classList.remove('on'); phShown=null; }
+}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -236,14 +263,14 @@ function setMsg(t,cls=''){ $('msg').className='msg '+cls; $('msg').textContent=t
 function renderLive(){
   const st=state, opts=Array.isArray(st.options)?st.options:['','','',''];
   const total=counts.reduce((a,b)=>a+b,0);
-  $('liveTitle').textContent = st.status==='idle' ? '等待下一題（觀眾手機顯示「等待中」）' : (st.title||'');
-  $('bars').innerHTML = st.status==='idle' ? '' : opts.map((o,i)=>{
+  $('liveTitle').textContent = (st.status==='idle'||st.status==='show') ? '等待下一題（觀眾手機顯示「等待中」）' : (st.title||'');
+  $('bars').innerHTML = (st.status==='idle'||st.status==='show') ? '' : opts.map((o,i)=>{
     const pct = total? Math.round(counts[i]/total*100):0;
     return `<div class="bar ${st.status==='closed'&&st.result===i+1?'win':''}"><div class="n">${MK(i)}</div>
       <div class="track"><div class="fill c${i+1}" style="width:${Math.max(pct,2)}%">${esc(o)}</div></div>
       <div class="cnt">${counts[i]} 票<br><span style="font-size:13px;color:var(--muted)">${pct}%</span></div></div>`;
   }).join('');
-  $('total').textContent = st.status==='idle'?'':`共 ${total} 票`;
+  $('total').textContent = (st.status==='idle'||st.status==='show')?'':`共 ${total} 票`;
   $('result').textContent = st.status==='closed' && st.result ? `🏆 結果：${MK(st.result-1)} ${opts[st.result-1]}${st.tie?'（平手，抽籤決定）':''}` : '';
   $('endBtn').disabled = !(st.status==='open' && canHost());
   $('startBtn').disabled = !canHost();
@@ -296,6 +323,11 @@ $('botBtn').onclick=()=>{
   const round=state.round; let sent=0;
   const iv=setInterval(()=>{ if(state.status!=='open'||state.round!==round||sent>=150){ clearInterval(iv); return; } api.addBots(round,10); sent+=10; },400);
 };
+const phSet=async(patch,ok)=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  try{ await api.setState(patch); $('phMsg').className='msg ok'; $('phMsg').textContent=ok; }catch(e){ $('phMsg').className='msg err'; $('phMsg').textContent='❌ '+e.message+'（是不是還沒用主持人帳號登入？）'; } };
+$('phShowA').onclick=()=>phSet({status:'show',img:$('phA').value.trim(),fx:'fade',caption:$('phCap').value.trim(),round:'show'+Date.now().toString(36)},'✅ 大家手機上正在顯示 A');
+$('phToB').onclick=()=>phSet({status:'show',img:$('phB').value.trim(),fx:'glitch',caption:$('phCap').value.trim()},'✅ ⚡ 已經變成 B');
+$('phEnd').onclick=()=>phSet({status:'idle'},'✅ 展示結束，手機回到等待畫面');
 $('loginBtn').onclick=async()=>{ try{ await api.signIn(); }catch(e){ setMsg('❌ 登入失敗：'+e.message,'err'); } };
 
 (async()=>{
@@ -320,6 +352,7 @@ $('loginBtn').onclick=async()=>{ try{ await api.signIn(); }catch(e){ setMsg('❌
   }
   let lastRound=null;
   api.onState(st=>{
+    try{ hostShow(st||{}); }catch(e){ console.error(e); }
     state=st||{status:'idle'};
     if(state.round!==lastRound){ lastRound=state.round; watchVotes(state.status==='idle'?null:state.round); }
     if(state.status==='closed' && Array.isArray(state.counts)) counts=state.counts.slice();
