@@ -143,6 +143,7 @@ summary{cursor:pointer;font-weight:700;font-size:16px;padding:6px 0}
 
 <script src="config.js"></script>
 <script type="module">
+function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
 import { connect, IS_DEMO } from './common.js';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -238,12 +239,12 @@ function renderLive(){
   $('liveTitle').textContent = st.status==='idle' ? '等待下一題（觀眾手機顯示「等待中」）' : (st.title||'');
   $('bars').innerHTML = st.status==='idle' ? '' : opts.map((o,i)=>{
     const pct = total? Math.round(counts[i]/total*100):0;
-    return `<div class="bar ${st.status==='closed'&&st.result===i+1?'win':''}"><div class="n">${'①②③④'[i]}</div>
+    return `<div class="bar ${st.status==='closed'&&st.result===i+1?'win':''}"><div class="n">${MK(i)}</div>
       <div class="track"><div class="fill c${i+1}" style="width:${Math.max(pct,2)}%">${esc(o)}</div></div>
       <div class="cnt">${counts[i]} 票<br><span style="font-size:13px;color:var(--muted)">${pct}%</span></div></div>`;
   }).join('');
   $('total').textContent = st.status==='idle'?'':`共 ${total} 票`;
-  $('result').textContent = st.status==='closed' && st.result ? `🏆 結果：${'①②③④'[st.result-1]} ${opts[st.result-1]}${st.tie?'（平手，抽籤決定）':''}` : '';
+  $('result').textContent = st.status==='closed' && st.result ? `🏆 結果：${MK(st.result-1)} ${opts[st.result-1]}${st.tie?'（平手，抽籤決定）':''}` : '';
   $('endBtn').disabled = !(st.status==='open' && canHost());
   $('startBtn').disabled = !canHost();
   $('idleBtn').disabled = !canHost();

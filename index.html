@@ -57,6 +57,7 @@ footer{text-align:center;font-size:12px;color:#5d6d7d;padding-bottom:10px}
 
 <script src="config.js"></script>
 <script type="module">
+function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
 import { connect, IS_DEMO } from './common.js';
 
 const main = document.getElementById('main');
@@ -77,9 +78,9 @@ function render(){
       <div class="q"><div class="kind">${st.kind==='dir'?'🧭 下一步要去哪裡？':'❓ 選一個答案'}</div><div class="title">${esc(st.title)}</div></div>
       <div class="timer"><div class="bar"><i id="tb"></i></div><div class="sec" id="ts">--</div></div>
       <div class="opts ${mine?'voted':''}" id="opts">
-        ${st.options.map((o,i)=>`<button class="opt o${i+1} ${mine===i+1?'mine':''}" data-c="${i+1}"><span class="n">${'①②③④'[i]}</span><span>${esc(o)}</span></button>`).join('')}
+        ${st.options.map((o,i)=>`<button class="opt o${i+1} ${mine===i+1?'mine':''}" data-c="${i+1}"><span class="n">${MK(i)}</span><span>${esc(o)}</span></button>`).join('')}
       </div>
-      <div class="note" id="note">${mine?`✅ 已投 ${'①②③④'[mine-1]}，時間內可以改投`:'點一個選項就完成投票'}</div>`;
+      <div class="note" id="note">${mine?`✅ 已投 ${MK(mine-1)}，時間內可以改投`:'點一個選項就完成投票'}</div>`;
     document.getElementById('opts').addEventListener('click', onPick);
     const total = Math.max(1,(st.seconds||30));
     const upd=()=>{
@@ -93,9 +94,9 @@ function render(){
     const w=st.result, mine=myVote[st.round];
     main.innerHTML = `<div class="result">
       <div class="lbl">投票結果</div>
-      <div class="win o${w||1}">${w?`${'①②③④'[w-1]} ${esc(st.options[w-1])}`:'—'}</div>
+      <div class="win o${w||1}">${w?`${MK(w-1)} ${esc(st.options[w-1])}`:'—'}</div>
       ${st.tie?'<div class="mine">🎲 平手！抽籤決定</div>':''}
-      <div class="mine">${mine? (mine===w?'🎉 你投對方向了！':'你投的是 '+'①②③④'[mine-1]) : '這題你沒有投票'}</div>
+      <div class="mine">${mine? (mine===w?'🎉 你投對方向了！':'你投的是 '+MK(mine-1)) : '這題你沒有投票'}</div>
       <div class="lbl" style="margin-top:14px">看大螢幕，等下一題…</div></div>`;
   } else {
     main.innerHTML = `<div class="wait"><div class="big">🎮</div><b>等待下一題…</b><div>請保持這個頁面開著<br>題目出來時會自動跳出來</div></div>`;
@@ -111,7 +112,7 @@ async function onPick(e){
   document.getElementById('opts').classList.add('voted');
   document.querySelectorAll('.opt').forEach(x=>x.classList.toggle('mine', +x.dataset.c===c));
   const note=document.getElementById('note'); note.className='note'; note.textContent='送出中…';
-  try{ await api.vote(st.round,c); note.textContent=`✅ 已投 ${'①②③④'[c-1]}，時間內可以改投`; if(navigator.vibrate) navigator.vibrate(30); }
+  try{ await api.vote(st.round,c); note.textContent=`✅ 已投 ${MK(c-1)}，時間內可以改投`; if(navigator.vibrate) navigator.vibrate(30); }
   catch(err){
     console.error(err);
     if(prev) myVote[st.round]=prev; else delete myVote[st.round]; saveMine();
