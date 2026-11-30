@@ -110,6 +110,20 @@ body.voting #qrCorner{display:none}
 .vent b.chg{color:#3ef08a}
 body.vitals .ov{justify-content:flex-start}
 body.vitals .ov .card{width:calc(100% - clamp(190px,21vw,310px))}
+#vhs{position:fixed;inset:40px 0 0 0;z-index:18;pointer-events:none;display:none;overflow:hidden}
+#vhs.on{display:block}
+#vhs .scan{position:absolute;inset:0;background:repeating-linear-gradient(rgba(0,0,0,.22) 0 2px,transparent 2px 4px);mix-blend-mode:multiply}
+#vhs .trk{position:absolute;left:0;right:0;height:16%;background:linear-gradient(transparent,rgba(255,255,255,.28),rgba(255,255,255,.08),transparent);animation:trk .75s linear infinite}
+@keyframes trk{from{top:-20%}to{top:110%}}
+#vhs .rw,#vhs .clk,#vhs .play{position:absolute;font-family:"JetBrains Mono",monospace;font-weight:800;color:#fff;font-size:clamp(22px,3.4vw,52px);text-shadow:3px 0 rgba(255,0,60,.8),-3px 0 rgba(0,220,255,.8)}
+#vhs .rw{left:3%;top:4%;animation:blink .8s steps(1) infinite}
+#vhs .clk{left:50%;top:4%;transform:translateX(-50%)}
+#vhs .play{left:3%;top:4%;display:none}
+#vhs.flash{animation:vflash .7s ease-out forwards}
+#vhs.flash .rw,#vhs.flash .trk{display:none}
+#vhs.flash .play{display:block}
+@keyframes vflash{0%{background:rgba(255,255,255,.95)}100%{background:rgba(255,255,255,0)}}
+body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop-shadow(3px 0 rgba(255,0,60,.55)) drop-shadow(-3px 0 rgba(0,220,255,.55))}
 #title{position:fixed;inset:40px 0 0 0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:20px;
   background:radial-gradient(circle at 50% 35%,#1d2c55 0%,#050812 70%)}
 #title h2{font-size:clamp(32px,6vw,80px);font-weight:900;color:var(--gold2);letter-spacing:4px;text-shadow:0 4px 0 #5a4520}
@@ -132,6 +146,7 @@ body.vitals .ov .card{width:calc(100% - clamp(190px,21vw,310px))}
   <div class="dlg" id="dlg"><canvas id="pt" width="32" height="32"></canvas><div><div class="nm" id="dlgN"></div><div class="tt" id="dlgT"></div></div><div class="nx">▼</div></div>
 </div></div>
 <div id="hint"></div>
+<div id="vhs"><div class="scan"></div><div class="trk"></div><div class="rw">◀◀ REWIND</div><div class="clk" id="vhsClock">AM 07:20</div><div class="play">PLAY ▶</div></div>
 <div id="vitals">
   <div class="vh"><span>🖥️ 病人 Monitor</span><span id="vAlarm"></span></div>
   <canvas id="ecg" width="220" height="40"></canvas>
@@ -498,6 +513,7 @@ function say(sp,text){
     $('dlgN').textContent=NAMES[sp]||sp; drawPortrait(sp); $('dlgT').textContent='';
     $('dlg').classList.add('on');
     dlgState={chars:Array.from(text),n:0,res};
+    if(REC.on) REC.dlg.push({t:REC.t,sp,text});
     if(sp!=='me') beep(660,.04,.03);
   });
 }
@@ -708,13 +724,107 @@ async function routeSleep(){
 }
 async function finale(){
   await wait(400);
-  await talk([['junior','學長……天亮了耶。'],['me','終於……可以交班了。']]);
+  await talk([['junior','學長……天亮了耶。'],['me','終於……可以交班了。'],['me','（眼皮好重……）']]);
+  await wait(400);
+  await rewind();
+  await loopBack();
+}
+/* =================== REWIND（錄影帶倒轉） =================== */
+const REC={on:false,t:0,acc:0,hist:[],dlg:[]};
+function recReset(){ REC.on=true; REC.t=0; REC.acc=0; REC.hist=[]; REC.dlg=[]; }
+function recTick(dt){
+  if(!REC.on) return;
+  REC.t+=dt; REC.acc+=dt;
+  if(REC.acc<1/30) return; REC.acc=0;
+  REC.hist.push({t:REC.t,r:P.r,c:P.c,fr:P.fr,fc:P.fc,pt:P.t,dir:P.dir,mv:P.moving,walk:P.walk,v:VIT.on?{...VIT.v}:null});
+}
+function fakeClock(frac){ // 02:13 → 07:20
+  const m0=2*60+13, m1=7*60+20, m=Math.round(m0+(m1-m0)*Math.max(0,Math.min(1,frac)));
+  return `AM ${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+}
+let rwSound=null;
+function rewindSoundStart(){
+  if(!sound) return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const len=actx.sampleRate*1, buf=actx.createBuffer(1,len,actx.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+    const noise=actx.createBufferSource(); noise.buffer=buf; noise.loop=true;
+    const bp=actx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1800; bp.Q.value=2.5;
+    const o=actx.createOscillator(); o.type='sawtooth'; o.frequency.value=520;
+    const lfo=actx.createOscillator(); lfo.frequency.value=7; const lg=actx.createGain(); lg.gain.value=180; lfo.connect(lg); lg.connect(o.frequency);
+    const g=actx.createGain(); g.gain.value=0.0001; g.gain.exponentialRampToValueAtTime(0.05,actx.currentTime+.4);
+    const og=actx.createGain(); og.gain.value=.35;
+    noise.connect(bp); bp.connect(g); o.connect(og); og.connect(g); g.connect(actx.destination);
+    noise.start(); o.start(); lfo.start();
+    rwSound={noise,o,lfo,g,bp};
+  }catch(e){}
+}
+function rewindSoundSet(speed){ if(rwSound){ try{ rwSound.o.frequency.setTargetAtTime(380+speed*900,actx.currentTime,.1); rwSound.bp.frequency.setTargetAtTime(1200+speed*2200,actx.currentTime,.1);}catch(e){} } }
+function rewindSoundStop(){
+  if(!rwSound) return; const s=rwSound; rwSound=null;
+  try{ s.g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.15); setTimeout(()=>{ try{s.noise.stop();s.o.stop();s.lfo.stop();}catch(e){} },250); }catch(e){}
+  beep(90,.25,.12,'square');
+}
+function rewind(seconds){
   return new Promise(res=>{
-    $('endT').textContent='🌅 天亮了，交班！'; $('endS').textContent='每個地方都處理完了。（試玩版結束，正式版會換成你的劇本）';
-    $('endAgain').style.display='none'; $('endOv').classList.add('on');
+    REC.on=false;
+    const H=REC.hist; if(H.length<2){ res(); return; }
+    // hide everything that sits on top
+    ['voteOv','skitOv','endOv','qrOv'].forEach(id=>$(id).classList.remove('on'));
+    $('dlg').classList.remove('on'); dlgState=null; showHint(''); bubbles=[]; ringing=false;
+    document.body.classList.remove('voting');
+    const total=H[H.length-1].t;
+    const R = seconds || Math.max(7,Math.min(14,total/30));
+    mode='rewind'; autoPath=null; held=null;
+    document.body.classList.add('rewinding'); $('vhs').classList.add('on');
+    rewindSoundStart();
+    const start=performance.now(); let lastDlg=null;
+    const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+    function frame(now){
+      const k=Math.min(1,(now-start)/1000/R), e=ease(k);
+      const idx=Math.round((1-e)*(H.length-1)), s=H[idx];
+      P.r=s.r; P.c=s.c; P.fr=s.fr; P.fc=s.fc; P.t=s.pt; P.dir=s.dir; P.moving=s.mv; P.walk=s.walk;
+      if(s.v){ if(!VIT.on){ VIT.on=true; document.body.classList.add('vitals'); $('vitals').classList.add('on'); } VIT.drift={}; VIT.target=null; Object.assign(VIT.v,s.v); }
+      else if(VIT.on) vitalsHide();
+      // 倒著閃過剛剛的對話
+      let ev=null; for(let i=REC.dlg.length-1;i>=0;i--){ if(REC.dlg[i].t<=s.t){ ev=REC.dlg[i]; break; } }
+      if(ev && s.t-ev.t<2.5){
+        if(ev!==lastDlg){ lastDlg=ev; $('dlgN').textContent=NAMES[ev.sp]||ev.sp; drawPortrait(ev.sp); $('dlgT').textContent=Array.from(ev.text).reverse().join(''); }
+        $('dlg').classList.add('on');
+      } else $('dlg').classList.remove('on');
+      $('vhsClock').textContent=fakeClock(s.t/total);
+      const sp=Math.sin(Math.PI*k); rewindSoundSet(sp);
+      $('wrap').style.transform=`translateX(${(Math.random()-.5)*6*sp}px)`;
+      if(k<1){ requestAnimationFrame(frame); return; }
+      // 落地
+      $('wrap').style.transform=''; $('dlg').classList.remove('on'); vitalsHide();
+      rewindSoundStop();
+      Object.assign(P,{r:2,c:3,fr:2,fc:3,t:1,dir:'down',moving:false});
+      $('vhs').classList.add('flash');
+      setTimeout(()=>{ $('vhs').classList.remove('on','flash'); document.body.classList.remove('rewinding'); mode='busy'; res(); },700);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+async function loopBack(){
+  // 倒轉回到一切的起點，電話又響了
+  ringing=true; await wait(500);
+  beep(1200,.08); await wait(160); beep(1200,.08); await wait(160); beep(1200,.08);
+  bubble('me','?',1.4); await wait(1000);
+  await talk([['phone','（凌晨 2:13，值班手機響了）'],['me','……等等，這一幕，我是不是在哪裡看過？']]);
+  ringing=false;
+  return new Promise(res=>{
+    $('endT').textContent='🔁 又回到了凌晨 2:13……'; $('endS').textContent='同一個夜晚，要再值一次班嗎？';
+    $('endAgain').style.display='none'; $('endRestart').textContent='▶ 再值一次班'; $('endOv').classList.add('on');
     $('endRestart').onclick=()=>{ $('endOv').classList.remove('on'); res(); setTimeout(restart,60); };
   });
 }
+// 排練用：主持人按 Shift + R 可以隨時試看倒轉（只在自由走動時有效）
+document.addEventListener('keydown',e=>{
+  if(e.key==='R' && e.shiftKey && mode==='walk' && REC.hist.length>30){ run(async()=>{ await rewind(); await loopBack(); }); }
+});
+
 /* =================== VITALS HUD（即時生命徵象） =================== */
 const VIT={on:false,v:{hr:80,sbp:120,dbp:70,spo2:99,etco2:36},drift:{},target:null,rate:.2,vent:{mode:'VC',fio2:50,peep:5,vt:450,rr:12},ph:0,x:0,prev:null,lastBeep:0,changed:{}};
 function vitalsShow(init,vt){ Object.assign(VIT.v,init); VIT.v.dbp=VIT.v.sbp*.58; if(vt) Object.assign(VIT.vent,vt); VIT.changed={}; VIT.drift={}; VIT.target=null; VIT.on=true;
@@ -756,7 +866,7 @@ function vitalsTick(dt){
 function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
 function restart(){
   Object.assign(P,{r:2,c:3,fr:2,fc:3,t:1,dir:'down',moving:false}); autoPath=null; held=null;
-  doneRoutes=new Set(); vitalsHide();
+  doneRoutes=new Set(); vitalsHide(); recReset();
   setupStory(); run(intro);
 }
 $('startBtn').onclick=async()=>{
@@ -767,7 +877,7 @@ $('startBtn').onclick=async()=>{
 let last=performance.now();
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000); last=now; t+=dt;
-  update(dt); dlgTick(dt); vitalsTick(dt); render();
+  if(mode!=='rewind'){ update(dt); dlgTick(dt); recTick(dt); } vitalsTick(dt); render();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
