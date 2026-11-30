@@ -27,7 +27,7 @@ button{font-family:inherit;cursor:pointer}
 
 #fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s;pointer-events:none;z-index:3}
 #fade.on{opacity:1}
-#banner{position:absolute;left:50%;top:7%;transform:translate(-50%,-14px);opacity:0;transition:opacity .4s,transform .4s;z-index:4;pointer-events:none;
+#banner{position:absolute;left:50%;top:30%;transform:translate(-50%,-14px);opacity:0;transition:opacity .4s,transform .4s;z-index:4;pointer-events:none;
   padding:6px 26px;background:linear-gradient(#21402f,#0f2219);border:3px solid var(--gold);border-radius:4px;color:#f3dfa8;font-weight:900;
   font-size:clamp(16px,2.6vw,34px);letter-spacing:3px;white-space:nowrap;box-shadow:inset 0 0 0 2px #06100b,0 6px 18px rgba(0,0,0,.6)}
 #banner.on{opacity:1;transform:translate(-50%,0)}
@@ -130,6 +130,20 @@ body.vitals .ov .card{width:calc(100% - clamp(190px,21vw,310px))}
 #vhs.flash .play{display:block}
 @keyframes vflash{0%{background:rgba(255,255,255,.95)}100%{background:rgba(255,255,255,0)}}
 body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop-shadow(3px 0 rgba(255,0,60,.55)) drop-shadow(-3px 0 rgba(0,220,255,.55))}
+#doorFx{position:fixed;inset:40px 0 0 0;width:100%;height:calc(100% - 40px);z-index:17;display:none;transition:opacity .6s;image-rendering:pixelated}
+#doorFx.on{display:block}
+#bang{position:fixed;inset:40px 0 0 0;z-index:16;display:none;align-items:center;justify-content:center;pointer-events:none}
+#bang.on{display:flex}
+#bang .bb{width:min(40vh,40vw);height:min(40vh,40vw);background:#fff;border:10px solid #111;border-radius:28%;display:flex;align-items:center;justify-content:center;
+  font-family:"JetBrains Mono",monospace;font-weight:800;font-size:min(30vh,30vw);color:#e0414f;line-height:1;box-shadow:0 18px 60px rgba(0,0,0,.6);
+  animation:bangIn .45s cubic-bezier(.2,1.6,.4,1) both, bangShake .5s .45s ease-in-out 2;transition:transform .6s ease, opacity .6s}
+#bang.small .bb{transform:scale(.0);opacity:0}
+@keyframes bangIn{from{transform:scale(0) rotate(-20deg)}to{transform:scale(1) rotate(0)}}
+@keyframes bangShake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+#actBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:16;display:none;align-items:center;gap:12px;background:rgba(10,28,20,.9);border:2px solid var(--gold);
+  border-radius:99px;padding:6px 8px 6px 18px;color:#f3dfa8;font-weight:900;font-size:clamp(13px,1.5vw,18px)}
+#actBar.on{display:flex}
+#actBar .gbtn{padding:6px 16px;font-size:clamp(13px,1.4vw,17px)}
 #title{position:fixed;inset:40px 0 0 0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:20px;
   background:radial-gradient(circle at 50% 35%,#1f5a40 0%,#0a1a14 55%,#04080a 85%)}
 #title h2{font-size:clamp(32px,6vw,80px);font-weight:900;color:var(--gold2);letter-spacing:4px;text-shadow:0 4px 0 #5a4520}
@@ -153,6 +167,9 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
   <div class="dlg" id="dlg"><canvas id="pt" width="32" height="32"></canvas><div><div class="nm" id="dlgN"></div><div class="tt" id="dlgT"></div></div><div class="nx">▼</div></div>
 </div></div>
 <div id="hint"></div>
+<canvas id="doorFx"></canvas>
+<div id="bang"><div class="bb">!</div></div>
+<div id="actBar">🎭 開燈演戲中……　<button class="gbtn" id="actGo">▶ 全場投票</button></div>
 <div id="vhs"><div class="scan"></div><div class="trk"></div><div class="rw">◀◀ REWIND</div><div class="clk" id="vhsClock">AM 07:20</div><div class="play">PLAY ▶</div></div>
 <div id="vitals">
   <div class="vh"><span>🖥️ 病人 Monitor</span><span id="vAlarm"></span></div>
@@ -335,17 +352,17 @@ function tileAt(r,c){ return (r<0||c<0||r>=ROWS||c>=COLS)? 'w' : grid[r][c]; }
 
 /* NPCs / 角色外觀 */
 const LOOKS={
-  me:{cap:'#3ef08a',coat:'#f4f6f8',shirt:'#2bb3c9',pants:'#1f6f8b',hair:'#2a1d14'},
-  aunt:{coat:'#a855c7',shirt:'#e3b8f0',pants:'#4a3a5a',hair:'#3a2a20',hairLong:true,curly:true},
-  kid:{coat:'#f5c542',shirt:'#fff3c4',pants:'#3b5a8a',hair:'#2a1d14',small:true},
-  oldman:{coat:'#7a6a55',shirt:'#cfc3ad',pants:'#4a4030',hair:'#d8d8d8'},
-  nurse:{cap:'#ff9ec0',coat:'#e86f9a',shirt:'#e86f9a',pants:'#c95582',hair:'#2a1d14',hairLong:true},
-  elf:{cap:'#2e7d4f',coat:'#3f9f6a',shirt:'#c9f2d8',pants:'#2e5a40',hair:'#e8d27a',elf:true},
-  patient:{coat:'#9fc3e0',shirt:'#9fc3e0',pants:'#9fc3e0',hair:'#3a2a20'},
-  junior:{cap:'#3ef08a',coat:'#2bb3c9',shirt:'#2bb3c9',pants:'#1f6f8b',hair:'#3a2a1a',glasses:true},
-  attending:{coat:'#f4f6f8',shirt:'#334',pants:'#333',hair:'#777',glasses:true},
+  me:{coat:'#f4f6f8',inner:'#2bb3c9',pants:'#1f6f8b',shoes:'#e8e8e8',hair:'#1f1610',cap:'#3ef08a'},
+  aunt:{top:'#a855c7',inner:'#e3b8f0',pants:'#3a3048',shoes:'#5a3a2a',hair:'#3a2a20',hairStyle:'curly',blush:true},
+  kid:{top:'#f5c542',pants:'#3b5a8a',shoes:'#c0392b',hair:'#2a1d14',scale:.72,blush:true},
+  oldman:{top:'#7a6a55',inner:'#cfc3ad',pants:'#4a4030',shoes:'#2a2a2a',hair:'#d0d0d0',hairStyle:'bald',glasses:true},
+  nurse:{top:'#e86f9a',pants:'#c95582',shoes:'#f4f4f4',hair:'#2a1d14',hairStyle:'bun',cap:'#ff9ec0'},
+  elf:{top:'#3f9f6a',inner:'#c9f2d8',pants:'#2e5a40',shoes:'#5a3a20',hair:'#e8d27a',hairStyle:'long',elf:true},
+  patient:{top:'#9fc3e0',pants:'#9fc3e0',hair:'#3a2a20'},
+  junior:{coat:'#f4f6f8',inner:'#2bb3c9',pants:'#1f6f8b',hair:'#3a2a1a',glasses:true},
+  attending:{coat:'#f4f6f8',inner:'#334',pants:'#333',hair:'#777',glasses:true},
 };
-const NAMES={me:'你',aunt:'病人家屬（阿姨）',kid:'家屬的小孩',oldman:'等候的阿伯',nurse:'護理師',elf:'精靈掛號員',patient:'病人',junior:'學弟',attending:'主治（LINE）',phone:'📞 電話'};
+const NAMES={me:'立勛',aunt:'病人家屬（阿姨）',kid:'家屬的小孩',oldman:'等候的阿伯',nurse:'護理師',elf:'精靈掛號員',patient:'病人',junior:'學弟',attending:'主治（LINE）',phone:'📞 電話'};
 function npcAt(r,c){ return NPCS.find(n=>!n.hidden && Math.round(n.r)===r && Math.round(n.c)===c); }
 function walkable(r,c){
   const ch=tileAt(r,c);
@@ -456,7 +473,7 @@ function chime(notes,step=.09){ notes.forEach((f,i)=>setTimeout(()=>beep(f,.25,.
 
 /* =================== RENDER =================== */
 const cv=$('cv'), tx=$('tx'), ctx=cv.getContext('2d'), tctx=tx.getContext('2d');
-const pc=document.createElement('canvas'); pc.width=VW; pc.height=VH; const g=pc.getContext('2d');
+const pc=document.createElement('canvas'); pc.width=VW*2; pc.height=VH*2; const g=pc.getContext('2d');
 let scale=1, CW=0, CH=0, dpr=1;
 function layout(){
   const st=$('stage').getBoundingClientRect(); dpr=window.devicePixelRatio||1;
@@ -576,42 +593,96 @@ function drawTile(r,c,t){
     default: R(x,y,T,T,'#222');
   }
 }
-function drawPerson(px,py,dir,walk,L,opt={}){
+/* ---- 擬真比例人物（高解析度繪製：1 格 = 32px） ---- */
+function shade(hex,k){ const n=parseInt(hex.slice(1),16); let r=(n>>16)&255,g2=(n>>8)&255,b=n&255; r=Math.round(r*k); g2=Math.round(g2*k); b=Math.round(b*k); return `rgb(${Math.min(255,r)},${Math.min(255,g2)},${Math.min(255,b)})`; }
+function drawHuman(cx,footY,dir,walk,L,opt={}){
+  const k=(opt.scale||L.scale||1)*.86;
+  g.save(); g.setTransform(k,0,0,k,cx,footY);
+  const side = dir==='left'||dir==='right', s = dir==='left'?-1:1;
+  const H=(x,y,w,h,col)=>{ g.fillStyle=col; g.fillRect(side&&s<0? -x-w : x, y, w, h); };
   const fr = walk==null?0:Math.floor(walk)%4;
-  let x=Math.round(px), y=Math.round(py)-4;
-  const dance=opt.dance, j = dance? (Math.sin(t*30)>0?1:-1) : 0;
-  if(dance){ y-= Math.abs(Math.sin(t*12))*2; }
-  const small=L.small;
-  if(small){ y+=4; }
-  R(x+3,y+18-(small?4:0)+ (small?4:0),10,2,'rgba(0,0,0,.25)');
-  const lo=[0,1,0,-1][fr];
-  const legY = small? y+11 : y+14;
-  R(x+4,legY+(lo>0?-1:0),3,small?3:4,L.pants); R(x+9,legY+(lo<0?-1:0),3,small?3:4,L.pants);
-  const bodyY = small? y+6 : y+8, bh = small?5:7;
-  R(x+3+j,bodyY,10,bh,L.coat); R(x+7+j,bodyY,2,bh-1,L.shirt);
-  if(dance){ // 雙手舉高、甩來甩去
-    R(x+1-j,bodyY-6,2,7,L.coat); R(x+13-j,bodyY-6,2,7,L.coat); R(x+1-j,bodyY-7,2,1,'#f1c7a0'); R(x+13-j,bodyY-7,2,1,'#f1c7a0');
+  const skin=L.skin||'#f1c7a0', skinS=shade(skin,.86), hair=L.hair||'#2a1d14', hairS=shade(hair,.7);
+  const top=L.top||'#f4f6f8', topS=shade(top,.84), inner=L.inner||top, pants=L.pants||'#334', shoes=L.shoes||'#2a2a2a';
+  const coat=L.coat; // 白袍顏色（沒有就是一般衣服）
+  const dance=opt.dance, bob = dance? -Math.abs(Math.sin(t*12))*3 : 0, wig = dance? (Math.sin(t*30)>0?1:-1) : 0;
+  g.translate(0,bob);
+  // 影子
+  g.fillStyle='rgba(0,0,0,.28)'; g.fillRect(-11,-2,22,4);
+  if(!side){
+    const lift=[0,2,0,-2][fr], lf=lift>0?2:0, rf=lift<0?2:0;
+    // 腿和鞋
+    H(-6,-25,5,22-lf,pants); H(1,-25,5,22-rf,pants); H(-6,-25,1,22-lf,shade(pants,.8));
+    H(-7,-4-lf,6,4,shoes); H(1,-4-rf,6,4,shoes);
+    // 身體
+    if(coat){
+      H(-10,-46,20,31,coat); H(6,-46,4,31,shade(coat,.88)); H(-1,-36,1,21,shade(coat,.8));
+      if(dir==='down'){ H(-3,-46,6,10,inner); H(-2,-36,4,2,inner); H(-8,-30,5,1,shade(coat,.75)); H(3,-30,5,1,shade(coat,.75)); H(4,-32,1,3,'#2f7de1'); H(-8,-42,4,2,'#2f7de1'); }
+      else H(-1,-46,2,30,shade(coat,.85));
+    } else {
+      H(-9,-46,18,22,top); H(5,-46,4,22,topS);
+      if(dir==='down' && inner!==top) H(-3,-46,6,5,inner);
+      H(-9,-25,18,2,shade(pants,.7));
+    }
+    // 手臂
+    const sw = walk==null?0:[0,2,0,-2][fr], armC = coat||top;
+    if(dance){ H(-13+wig,-60,4,16,armC); H(9+wig,-60,4,16,armC); H(-13+wig,-63,4,4,skin); H(9+wig,-63,4,4,skin); }
+    else { H(-13,-45+sw,4,18,armC); H(9,-45-sw,4,18,armC); H(-13,-27+sw,4,4,skin); H(9,-27-sw,4,4,skin); }
+    // 脖子、頭
+    H(-2,-49,4,4,skinS);
+    H(-6,-62,12,13,skin); H(-5,-50,10,1,skinS);
+    H(-7,-57,1,4,skin); H(6,-57,1,4,skin);
+    if(dir==='down'){
+      // 頭髮
+      if(L.hairStyle==='bald'){ H(-7,-60,2,5,hair); H(5,-60,2,5,hair); }
+      else if(L.hairStyle==='curly'){ H(-8,-65,16,6,hair); H(-9,-61,3,9,hair); H(6,-61,3,9,hair); H(-6,-66,4,2,hair); H(2,-66,4,2,hair); }
+      else { H(-7,-64,14,5,hair); H(-7,-60,2,4,hair); H(5,-60,2,4,hair); H(-3,-60,6,1,hair); }
+      if(L.hairStyle==='long'){ H(-8,-60,3,15,hair); H(5,-60,3,15,hair); }
+      if(L.hairStyle==='bun'){ H(-3,-68,6,4,hair); }
+      if(L.cap){ H(-7,-66,14,6,L.cap); H(-7,-61,14,1,shade(L.cap,.8)); H(-4,-64,1,1,shade(L.cap,1.2)); H(2,-63,1,1,shade(L.cap,1.2)); }
+      // 五官
+      H(-4,-58,3,1,hairS); H(1,-58,3,1,hairS);
+      H(-4,-56,3,2,'#fff'); H(-3,-56,2,2,'#1a1a1a'); H(1,-56,3,2,'#fff'); H(1,-56,2,2,'#1a1a1a');
+      H(0,-54,1,2,skinS);
+      if(L.mask){ H(-6,-54,12,5,L.mask===true?'#9fd3e6':L.mask); H(-6,-53,12,1,'#7fb8cc'); }
+      else { H(-1,-51,3,1,'#b5655a'); if(L.blush){ H(-5,-53,2,1,'rgba(255,120,120,.6)'); H(3,-53,2,1,'rgba(255,120,120,.6)'); } }
+      if(L.glasses){ H(-5,-57,4,1,'#222'); H(1,-57,4,1,'#222'); H(-5,-55,4,1,'#222'); H(1,-55,4,1,'#222'); H(-1,-56,2,1,'#222'); }
+      if(L.beard) H(-5,-51,10,3,L.beard);
+    } else { // 背面
+      H(-7,-64,14,15,hair); H(-7,-50,14,1,hairS);
+      if(L.hairStyle==='long') H(-8,-60,16,16,hair);
+      if(L.hairStyle==='curly') H(-8,-65,16,8,hair);
+      if(L.hairStyle==='bun') H(-3,-68,6,4,hair);
+      if(L.hairStyle==='bald'){ H(-6,-63,12,7,skin); }
+      if(L.cap) H(-7,-66,14,7,L.cap);
+    }
+    if(L.elf){ H(-9,-60,2,3,skin); H(7,-60,2,3,skin); H(-10,-62,1,2,skin); H(9,-62,1,2,skin); }
   } else {
-    R(x+1,bodyY+1+(lo>0?1:0),2,bh-2,L.coat); R(x+13,bodyY+1+(lo<0?1:0),2,bh-2,L.coat);
-    R(x+1,bodyY+bh-1+(lo>0?1:0),2,1,'#f1c7a0'); R(x+13,bodyY+bh-1+(lo<0?1:0),2,1,'#f1c7a0');
+    // 側面
+    const sw=walk==null?0:[0,4,0,-4][fr];
+    H(-4-sw,-25,7,21,shade(pants,.8)); H(-5-sw,-4,9,4,shade(shoes,.8));
+    H(-4+sw,-25,7,21,pants); H(-5+sw,-4,9,4,shoes);
+    if(coat){ H(-8,-46,16,31,coat); H(-8,-46,3,31,shade(coat,.85)); H(5,-46,3,11,inner); }
+    else { H(-7,-46,14,22,top); H(-7,-46,3,22,topS); H(-7,-25,14,2,shade(pants,.7)); }
+    const armC=coat||top;
+    if(dance){ H(-1+wig,-60,4,16,armC); H(-1+wig,-63,4,4,skin); }
+    else { H(-2+sw,-45,5,18,shade(armC,.92)); H(-2+sw,-27,5,4,skin); }
+    H(-1,-49,4,4,skinS);
+    H(-6,-62,12,13,skin); H(6,-56,1,2,skin); H(-6,-50,12,1,skinS);
+    if(L.hairStyle!=='bald'){ H(-6,-64,12,5,hair); H(-6,-60,5,8,hair); } else { H(-6,-60,3,5,hair); }
+    if(L.hairStyle==='long') H(-7,-60,4,15,hair);
+    if(L.hairStyle==='curly'){ H(-7,-65,13,6,hair); H(-8,-61,5,10,hair); }
+    if(L.hairStyle==='bun') H(-8,-66,5,4,hair);
+    if(L.cap) H(-6,-66,12,6,L.cap);
+    H(-2,-57,2,3,skinS);
+    H(2,-58,3,1,hairS); H(3,-56,2,2,'#1a1a1a');
+    if(L.mask) H(1,-54,5,5,L.mask===true?'#9fd3e6':L.mask); else H(3,-51,2,1,'#b5655a');
+    if(L.glasses) H(1,-57,5,1,'#222');
+    if(L.beard) H(0,-51,5,3,L.beard);
+    if(L.elf){ H(-3,-61,2,4,skin); H(-4,-63,1,2,skin); }
   }
-  const hy = small? y : y;
-  R(x+3,hy,10,9-(small?1:0),'#f1c7a0');
-  if(L.elf){ R(x+1,hy+3,2,2,'#f1c7a0'); R(x+13,hy+3,2,2,'#f1c7a0'); R(x,hy+2,1,1,'#f1c7a0'); R(x+15,hy+2,1,1,'#f1c7a0'); }
-  if(dir==='up'){ R(x+3,hy,10,9,L.hair); }
-  else{
-    R(x+3,hy,10,3,L.hair);
-    if(dir==='left') R(x+10,hy+1,3,6,L.hair); else if(dir==='right') R(x+3,hy+1,3,6,L.hair); else { R(x+3,hy+1,1,4,L.hair); R(x+12,hy+1,1,4,L.hair); }
-    if(L.hairLong){ R(x+2,hy+2,2,8,L.hair); R(x+12,hy+2,2,8,L.hair); }
-    if(L.curly){ R(x+2,hy-1,12,3,L.hair); R(x+1,hy+1,2,3,L.hair); R(x+13,hy+1,2,3,L.hair); }
-  }
-  if(L.cap) R(x+2,hy-1,12,3,L.cap);
-  if(L.elf && L.cap){ R(x+6,hy-3,4,2,L.cap); R(x+7,hy-4,2,1,'#ffd23f'); }
-  if(dir==='down'){ R(x+5,hy+4,2,2,'#141414'); R(x+9,hy+4,2,2,'#141414'); if(L.glasses){ R(x+4,hy+4,8,1,'#141414'); } if(opt.mouth) R(x+6,hy+7,4,1,'#b9685c'); }
-  if(dir==='left'){ R(x+4,hy+4,2,2,'#141414'); }
-  if(dir==='right'){ R(x+10,hy+4,2,2,'#141414'); }
-  if(L.mask && dir!=='up') R(dir==='left'?x+3:dir==='right'?x+6:x+4, hy+6, dir==='down'?8:7, 3, '#9fd3e6');
+  g.restore();
 }
+
 function drawBed(px,py,dir){
   const x=Math.round(px), y=Math.round(py);
   R(x-6,y+13,28,2,'rgba(0,0,0,.25)');
@@ -631,13 +702,14 @@ function glowDraw(o){
 }
 function render(){
   if(!M){ ctx.clearRect(0,0,cv.width,cv.height); return; }
-  g.imageSmoothingEnabled=false; GLOW.length=0;
+  g.setTransform(2,0,0,2,0,0); g.imageSmoothingEnabled=false; GLOW.length=0;
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) drawTile(r,c,t);
   for(const lb of M.labels) label(lb.t,lb.c*T,lb.r*T,{size:lb.size||7,bg:'rgba(14,30,22,.88)',col:'#f3cf6b'});
   // entities sorted by y
-  const ents=NPCS.filter(n=>!n.hidden).map(n=>({y:n.r*T,draw:()=> n.kind==='bed' ? drawBed(n.c*T,n.r*T,n.dir) : drawPerson(n.c*T,n.r*T,n.dir,n.walk??null,LOOKS[n.look])}));
+  const ents=NPCS.filter(n=>!n.hidden).map(n=>({y:n.r*T,draw:()=> n.kind==='bed' ? drawBed(n.c*T,n.r*T,n.dir) : drawHuman((n.c*T+8)*2,(n.r*T+T)*2-2,n.dir,n.walk??null,LOOKS[n.look])}));
   const py=(P.fr+(P.r-P.fr)*P.t)*T, px=(P.fc+(P.c-P.fc)*P.t)*T;
-  ents.push({y:py,draw:()=>drawPerson(px,py,P.dance>0?(Math.sin(t*9)>0?'left':'right'):P.dir,P.moving?P.walk:null,LOOKS.me,{dance:P.dance>0})});
+  ents.push({y:py,draw:()=>drawHuman((px+8)*2,(py+T)*2-2,P.dance>0?(Math.sin(t*9)>0?'left':'right'):P.dir,P.moving?P.walk:null,LOOKS.me,{dance:P.dance>0})});
+  if(!bubbles.some(b=>b.who==='me')) label('立勛',px+8,py-21,{size:5.5,bg:'rgba(14,30,22,.8)',col:'#bff5d4'});
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
   // 夜晚色調 + 發光
   if(M.dark){ g.fillStyle=`rgba(12,10,48,${M.dark})`; g.fillRect(0,0,VW,VH); }
@@ -651,7 +723,7 @@ function render(){
   bubbles=bubbles.filter(b=>b.until>now);
   for(const b of bubbles){
     let bx,by;
-    if(b.who==='me'){ bx=px+8; by=py-14; } else { const n=NPCS.find(x=>x.id===b.who); if(!n) continue; bx=n.c*T+8; by=n.r*T-14; }
+    if(b.who==='me'){ bx=px+8; by=py-24; } else { const n=NPCS.find(x=>x.id===b.who); if(!n) continue; bx=n.c*T+8; by=n.r*T-24+(LOOKS[n.look]&&LOOKS[n.look].scale?9:0); }
     by -= Math.abs(Math.sin((now-b.start)*9))*3*(now-b.start<.5?1:0);
     R(bx-6,by-7,12,11,'#fff'); R(bx-5,by-8,10,1,'#fff'); R(bx-5,by+4,10,1,'#fff'); R(bx-1,by+5,3,2,'#fff');
     if(b.kind==='!'){ R(bx-1,by-5,2,6,'#e0414f'); R(bx-1,by+2,2,2,'#e0414f'); }
@@ -790,102 +862,132 @@ function vote({title,kind='dir',options,answer=null,seconds=30,marks=null}){
   });
 }
 
-/* =================== STORY（魔幻森林醫院・第一場） =================== */
+/* =================== STORY（魔幻森林醫院・第一世代：立勛） =================== */
 async function intro(){
   mode='busy';
   loadMap('outside',10,10,'up');
   await fadeTo(false); showBanner('🌙 魔幻森林醫院');
-  await wait(900);
-  await talk([['me','（今天輪到我值班……這間醫院怎麼越看越像一座森林？）']]);
+  await wait(600);
   mode='walk';
   showHint('用方向鍵（或十字鍵）走進醫院大門 ⬆️');
 }
 async function enterHospital(){
   showHint('');
   await goMap('hall',10,10,'up','🏥 森林醫院大廳');
-  await wait(300);
-  bubble('elf','♪',1.2);
-  await talk([['elf','歡迎來到魔幻森林醫院～手術室等候室在最裡面喔！']]);
   showHint('往上走到「手術室等候室」的門口 ⬆️');
 }
 async function openWaitingDoor(){
   showHint(''); held=null; face('up');
-  await wait(200);
-  chime([523,659,784,1046],.12);
-  const start=performance.now(), dur=1400;
-  await new Promise(res=>{
-    (function step(){
-      const k=Math.min(1,(performance.now()-start)/dur);
-      doorOpen=k<1? k*k*(3-2*k) : 1;
-      if(Math.random()<.6) spark(10*T,2*T+8,2,['#ffe58f','#ff8fd1','#8fd8ff','#ffffff'],{spread:60,up:40,g:12});
-      if(k<1) requestAnimationFrame(step); else res();
-    })();
-  });
-  spark(10*T,2*T+8,30,['#ffe58f','#ff8fd1','#8fd8ff','#ffffff'],{spread:120,up:60,g:15});
-  beep(1568,.3,.03,'triangle');
-  showHint('門開了！走進等候室 ⬆️');
-}
-async function enterWaiting(){
-  showHint('');
-  await goMap('waiting',10,10,'up','🪑 手術室等候室');
-  await wait(300);
-  showHint('往前走，看看等候室裡發生什麼事 ⬆️',4000);
-}
-async function exclaim(id){ bubble(id,'!',1.0); beep(1318,.08,.06); await wait(160); beep(1568,.12,.06); await wait(850); }
-
-async function scene1(){
-  showHint(''); held=null; face('up');
+  await wait(250);
+  await doorCinematic();               // 全螢幕開門動畫
+  loadMap('waiting',8,10,'up');        // 白光後，人已經站在等候室裡
+  doorOpen=1;
   const aunt=NPCS.find(n=>n.id==='aunt'); if(aunt) aunt.dir='down';
-  await exclaim('aunt');
-  await talk([['aunt','醫生！醫生你等一下！'],['aunt','這張單子上寫的「自費項目」是什麼？為什麼還要多付錢？'],['me','（來了……自費項目的靈魂拷問）']]);
-  await skit({scene:'📍 手術室等候室',roles:[['病人家屬（阿姨）','對自費項目充滿疑慮'],['麻醉醫師','你'],['病人','躺在推床上等開刀'],['護理師','在旁邊等著推病人進去']],
-    cue:'阿姨：「這個自費到底是什麼？一定要用嗎？可以不要嗎？」\n麻醉醫師：「這個嘛……」\n（現場演出）',
-    done:'❓ 該怎麼辦？交給全場決定！'});
-  const w=await vote({title:'當病人家屬對自費項目出現疑慮時，要怎麼幫忙處理？',kind:'quiz',
+  await doorFxFadeOut();
+  showBanner('🪑 手術室等候室');
+  await wait(500);
+  await bigBang();                     // 大驚嘆號 → 開燈演戲
+  await votePart();
+}
+async function enterWaiting(){ /* 已由開門動畫直接帶進等候室 */ }
+async function scene1(){ /* 第一場改由開門動畫觸發 */ }
+async function votePart(){
+  await vote({title:'當病人家屬對自費項目出現疑慮時，要怎麼幫忙處理？',kind:'quiz',
     marks:['A','B','C','D'],
     options:['用厲害的口才說服家屬付錢','叫家屬閉嘴簽下去就對了','威脅他不簽就換你抬著進去','跳抖胸舞轉移家屬注意力，趁機把病人推走'],
     answer:4,seconds:30});
-  if(w===1){
-    await talk([['me','這個自費項目可以讓術後比較不痛、恢復比較快，而且……（滔滔不絕 10 分鐘）'],['aunt','……你講那麼多，我更不想付了。']]);
-  }else if(w===2){
-    await talk([['me','閉嘴，簽下去就對了！'],['aunt','你這什麼態度！我要打 1999 投訴你！']]);
-  }else if(w===3){
-    await talk([['me','不簽的話……等一下換妳躺上推床，我們抬妳進去。'],['patient','（從推床上坐起來）不、不用了，我自己走進去就好……']]);
-  }else{
-    await talk([['me','全場都懂……看來只能用那一招了。']]);
-  }
-  if(w!==4) await talk([['me','……好吧，看來只剩最後一招了。']]);
-  await shimmyDance();
   return sceneEnd();
-}
-async function shimmyDance(){
-  // 抖胸舞音樂
-  const bass=[196,196,233,262,196,196,175,233], start=performance.now();
-  let i=0; const mus=setInterval(()=>{ beep(bass[i%bass.length],.14,.06,'square'); if(i%2===0) beep(bass[i%bass.length]*2,.06,.025,'triangle'); i++; },190);
-  P.dance=6.5;
-  bubble('me','♪',1.5);
-  await wait(900);
-  const aunt=NPCS.find(n=>n.id==='aunt'), kid=NPCS.find(n=>n.id==='kid');
-  if(aunt) aunt.dir='down';
-  bubble('aunt','?',1.2); bubble('kid','♥',2);
-  await wait(1000);
-  bubble('aunt','♥',2.2);
-  // 護理師趁機把病人推進手術室
-  const pushBed = moveNPC('bed',[[3,11],[3,10],[2,10],[1,10]],.42);
-  const pushNurse = moveNPC('nurse',[[3,12],[3,11],[3,10],[2,10],[1,10]],.42);
-  await say('aunt','欸？欸欸欸？這是什麼舞……好、好好看喔！');
-  await Promise.all([pushBed,pushNurse]);
-  NPCS.filter(n=>n.id==='bed'||n.id==='nurse').forEach(n=>n.hidden=true);
-  spark(10*T,1*T+8,24,['#ffe58f','#ff8fd1','#8fd8ff'],{spread:90,up:40});
-  clearInterval(mus); P.dance=0;
-  bubble('oldman','💦',1.5);
-  await talk([['aunt','……咦？我家老公呢？'],['me','（推進去了。任務完成。）']]);
 }
 function sceneEnd(){
   return new Promise(res=>{
-    $('endT').textContent='🎬 第一場結束'; $('endS').textContent='病人順利推進手術室了！（下一場製作中……）';
+    $('endT').textContent='🎬 第一場結束'; $('endS').textContent='（下一場製作中……）';
     $('endAgain').style.display='none'; $('endRestart').textContent='↺ 重玩第一場'; $('endOv').classList.add('on');
     $('endRestart').onclick=()=>{ $('endOv').classList.remove('on'); res(); setTimeout(restart,60); };
+  });
+}
+
+/* ---------- 全螢幕開門動畫 ---------- */
+function doorCinematic(){
+  return new Promise(res=>{
+    const cvd=$('doorFx'), c2=cvd.getContext('2d');
+    const r=$('stage').getBoundingClientRect(), dp=window.devicePixelRatio||1;
+    cvd.width=r.width*dp; cvd.height=r.height*dp; cvd.style.opacity='1'; cvd.classList.add('on');
+    const PW=192, PH=108, off=document.createElement('canvas'); off.width=PW; off.height=PH; const o=off.getContext('2d');
+    const RR=(x,y,w,h,col)=>{ o.fillStyle=col; o.fillRect(Math.round(x),Math.round(y),w,h); };
+    const parts=[]; const t0=performance.now(), DUR=3200;
+    chime([392,494,587,784],.16);
+    let opened=false;
+    (function frame(now){
+      const tt=(now-t0)/1000, k=Math.min(1,(now-t0)/DUR);
+      // 背景：森林木牆
+      RR(0,0,PW,PH,'#1d130b');
+      for(let x=0;x<PW;x+=8){ RR(x,0,7,PH,(x/8)%2?'#3b2716':'#432c19'); RR(x+3,0,1,PH,'#2e1e10'); }
+      for(let i=0;i<14;i++){ const vx=(i*37)%PW, vy=(i*23)%30; RR(vx,vy,2,18+(i%4)*6,'#2f7d52'); RR(vx-2,vy+8,4,3,'#3fa06a'); RR(vx+1,vy+16,3,2,'#ff8fd1'); }
+      RR(0,PH-10,PW,10,'#5a3d24'); RR(0,PH-10,PW,1,'#7d5838');
+      // 鏡頭慢慢推近
+      const zoom = 1 + Math.min(1,tt/1.1)*.05 + (k>.6? (k-.6)*.35 : 0);
+      // 門框
+      const DW=66, DH=72, dx=(PW-DW)/2, dy=PH-10-DH;
+      // 門後的光
+      const openK = Math.max(0,Math.min(1,(tt-1.1)/1.5)), e=openK*openK*(3-2*openK);
+      const lg=o.createRadialGradient(PW/2,dy+DH*.55,2,PW/2,dy+DH*.55,30+e*110);
+      lg.addColorStop(0,`rgba(255,250,220,${.2+.8*e})`); lg.addColorStop(.5,`rgba(255,215,130,${.15+.55*e})`); lg.addColorStop(1,'rgba(255,200,120,0)');
+      RR(dx+3,dy+6,DW-6,DH-6,'#120b06');
+      o.fillStyle=lg; o.fillRect(0,0,PW,PH);
+      // 拱形門框
+      RR(dx-6,dy-4,DW+12,8,'#6b4a2e'); RR(dx-6,dy,6,DH,'#6b4a2e'); RR(dx+DW,dy,6,DH,'#6b4a2e');
+      RR(dx-6,dy-4,DW+12,2,'#8a6040'); RR(dx-8,dy-8,DW+16,4,'#2f7d52');
+      for(let i=0;i<10;i++) RR(dx-8+i*9,dy-10+(i%2)*2,5,4,i%3?'#3fa06a':'#ff8fd1');
+      // 兩片門（往內打開＝寬度縮小、顏色變暗）
+      const leafW=DW/2-3, lw=Math.max(1,leafW*(1-e*.92)), dark=1-e*.55;
+      const drawLeaf=(x,w,mirror)=>{
+        RR(x,dy+6,w,DH-6,shade('#8a5a3c',dark));
+        for(let yy=dy+10;yy<dy+DH-4;yy+=12) RR(x+1,yy,Math.max(1,w-2),1,shade('#6b4428',dark));
+        RR(x+(mirror?0:w-2),dy+6,2,DH-6,shade('#5a3a20',dark));
+        if(w>8){ RR(mirror? x+w-7 : x+4, dy+DH*.55, 3,5,'#ffd23f'); RR(x+w/2-4,dy+20,8,8,shade('#3fa06a',dark)); RR(x+w/2-2,dy+18,4,3,'#ff8fd1'); }
+      };
+      drawLeaf(dx+3,lw,false); drawLeaf(dx+DW-3-lw,lw,true);
+      // 門縫的光（開門前）
+      if(e<.05){ const p=.5+.5*Math.sin(tt*8); RR(PW/2-1,dy+6,2,DH-6,`rgba(255,230,160,${.4+.5*p})`); }
+      // 光芒
+      if(e>0){ o.save(); o.globalCompositeOperation='lighter'; for(let i=0;i<9;i++){ const ang=-Math.PI/2+(i-4)*.22+Math.sin(tt*2+i)*.03; o.fillStyle=`rgba(255,240,190,${.08*e})`; o.beginPath(); o.moveTo(PW/2,dy+DH*.6); o.lineTo(PW/2+Math.cos(ang-.05)*220,dy+DH*.6+Math.sin(ang-.05)*220); o.lineTo(PW/2+Math.cos(ang+.05)*220,dy+DH*.6+Math.sin(ang+.05)*220); o.fill(); } o.restore(); }
+      // 光點
+      if(tt>1.0 && Math.random()<.9) for(let i=0;i<3;i++) parts.push({x:PW/2+(Math.random()-.5)*20,y:dy+DH*.6,vx:(Math.random()-.5)*70,vy:-10-Math.random()*50,l:1+Math.random(),c:['#ffe58f','#ff8fd1','#8fd8ff','#ffffff'][i%4]});
+      o.save(); o.globalCompositeOperation='lighter';
+      for(const p of parts){ p.x+=p.vx/60; p.y+=p.vy/60; p.vy+=8/60; p.l-=1/60; o.globalAlpha=Math.max(0,p.l); o.fillStyle=p.c; o.fillRect(p.x,p.y,2,2); }
+      o.restore(); o.globalAlpha=1;
+      for(let i=parts.length-1;i>=0;i--) if(parts[i].l<=0) parts.splice(i,1);
+      // 白光
+      const flash=Math.max(0,(tt-2.55)/.6);
+      // 畫到螢幕
+      const W=cvd.width, Hh=cvd.height, sc=Math.max(W/PW,Hh/PH)*zoom;
+      c2.imageSmoothingEnabled=false; c2.fillStyle='#000'; c2.fillRect(0,0,W,Hh);
+      const oy=(Hh-PH*sc)/2 + (zoom-1)*PH*sc*.25; c2.drawImage(off,(W-PW*sc)/2,oy,PW*sc,PH*sc);
+      // 門牌
+      const signY=oy + (dy-17)*sc;
+      c2.font=`900 ${Math.round(sc*7)}px "Noto Sans TC",sans-serif`; c2.textAlign='center'; c2.textBaseline='middle';
+      const tw=c2.measureText('手術室等候室').width+sc*12;
+      c2.fillStyle='rgba(20,40,28,.92)'; c2.fillRect(W/2-tw/2,signY-sc*6,tw,sc*12); c2.strokeStyle='#c9a55a'; c2.lineWidth=sc; c2.strokeRect(W/2-tw/2,signY-sc*6,tw,sc*12);
+      c2.fillStyle='#f3cf6b'; c2.fillText('手術室等候室',W/2,signY+sc*.5);
+      if(flash>0){ c2.fillStyle=`rgba(255,252,240,${Math.min(1,flash)})`; c2.fillRect(0,0,W,Hh); }
+      if(!opened && tt>1.1){ opened=true; beep(220,.5,.05,'sawtooth'); setTimeout(()=>beep(165,.6,.04,'sawtooth'),120); }
+      if(tt<3.2) requestAnimationFrame(frame); else res();
+    })(t0);
+  });
+}
+function doorFxFadeOut(){
+  const cvd=$('doorFx'); cvd.style.opacity='0';
+  return wait(650).then(()=>{ cvd.classList.remove('on'); });
+}
+function bigBang(){
+  return new Promise(res=>{
+    bubble('aunt','!',99999);
+    const b=$('bang'); b.classList.add('on'); beep(1318,.1,.07); setTimeout(()=>beep(1568,.16,.07),140); setTimeout(()=>beep(2093,.2,.05),300);
+    setTimeout(()=>{ b.classList.add('small'); $('actBar').classList.add('on'); },1800);
+    const go=()=>{ $('actBar').classList.remove('on'); b.classList.remove('on','small'); bubbles=bubbles.filter(x=>x.who!=='aunt'); document.removeEventListener('keydown',kd); res(); };
+    const kd=e=>{ if((e.key==='Enter'||e.key===' ') && $('actBar').classList.contains('on')){ e.preventDefault(); go(); } };
+    document.addEventListener('keydown',kd);
+    $('actGo').onclick=go;
   });
 }
 
