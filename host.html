@@ -161,15 +161,15 @@ summary{cursor:pointer;font-weight:700;font-size:16px;padding:6px 0}
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
-import { connect, IS_DEMO } from './common.js?v=1201b';
-import { createStage, showImage, glitchTo, glitchSound } from './showfx.js?v=1201b';
+import { connect, IS_DEMO } from './common.js?v=1201d';
+import { createStage, showImage, glitchTo, glitchSound } from './showfx.js?v=1201d';
 let phStage=null, phShown=null, phQ=Promise.resolve(), actx=null;
 function hostShow(st){
   const box=document.getElementById('phPrev');
   if(st.status==='show' && st.img){
     box.classList.add('on'); if(!phStage) phStage=createStage(box);
     if(st.img!==phShown){ const prev=phShown; phShown=st.img;
-      phQ=phQ.then(()=> prev && st.fx==='glitch' ? glitchTo(phStage,st.img,{sound: actx? glitchSound(actx):null}) : showImage(phStage,st.img)).catch(e=>{ console.error(e); document.getElementById('phMsg').textContent='❌ 找不到照片：'+st.img+'（檔名對嗎？有上傳到 GitHub 嗎？）'; }); }
+      phQ=phQ.then(()=> prev && st.fx==='glitch' ? glitchTo(phStage,st.img,{sound: actx? glitchSound(actx):null, actx}) : showImage(phStage,st.img)).catch(e=>{ console.error(e); document.getElementById('phMsg').textContent='❌ 找不到照片：'+st.img+'（檔名對嗎？有上傳到 GitHub 嗎？）'; }); }
   } else { box.classList.remove('on'); phShown=null; }
 }
 const $=id=>document.getElementById(id);
@@ -187,7 +187,7 @@ $('preset').onchange=()=>{ const p=PRESETS[$('preset').value]; if(!p) return; $(
 $('preset').value='0'; $('preset').onchange();
 
 /* ---------- QR ---------- */
-const voteUrl = new URL('index.html?v=1201b', location.href).href;
+const voteUrl = new URL('index.html?v=1201d', location.href).href;
 $('voteUrl').textContent = voteUrl; $('fullUrl').textContent = voteUrl;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent='（QR code 載入失敗，請直接分享上面的網址）'; } }
 makeQR($('qr'),300);
@@ -325,8 +325,9 @@ $('botBtn').onclick=()=>{
 };
 const phSet=async(patch,ok)=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
   try{ await api.setState(patch); $('phMsg').className='msg ok'; $('phMsg').textContent=ok; }catch(e){ $('phMsg').className='msg err'; $('phMsg').textContent='❌ '+e.message+'（是不是還沒用主持人帳號登入？）'; } };
-$('phShowA').onclick=()=>phSet({status:'show',img:$('phA').value.trim(),fx:'fade',caption:$('phCap').value.trim(),round:'show'+Date.now().toString(36)},'✅ 大家手機上正在顯示 A');
-$('phToB').onclick=()=>phSet({status:'show',img:$('phB').value.trim(),fx:'glitch',caption:$('phCap').value.trim()},'✅ ⚡ 已經變成 B');
+const bustImg=s=>(!s||/[?]|^(data:|blob:|https?:)/.test(s))? s : s+'?v=1201d';
+$('phShowA').onclick=()=>phSet({status:'show',img:bustImg($('phA').value.trim()),fx:'fade',caption:$('phCap').value.trim(),round:'show'+Date.now().toString(36)},'✅ 大家手機上正在顯示 A');
+$('phToB').onclick=()=>phSet({status:'show',img:bustImg($('phB').value.trim()),fx:'glitch',caption:$('phCap').value.trim()},'✅ ⚡ 已經變成 B');
 $('phEnd').onclick=()=>phSet({status:'idle'},'✅ 展示結束，手機回到等待畫面');
 $('loginBtn').onclick=async()=>{ try{ await api.signIn(); }catch(e){ setMsg('❌ 登入失敗：'+e.message,'err'); } };
 

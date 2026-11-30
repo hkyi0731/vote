@@ -259,7 +259,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 /* =================== VOTE BACKEND =================== */
 let api=null, backendMode='offline';
 try{
-  const m = await import('./common.js?v=1201b');
+  const m = await import('./common.js?v=1201d');
   api = await m.connect();
   backendMode = api.mode;
 }catch(e){ console.warn('投票系統未連線，改用主持人手動選',e); api=null; }
@@ -292,7 +292,7 @@ $('sndBtn').onclick=()=>{ sound=!sound; $('sndBtn').textContent=sound?'🔊':'�
 $('fsBtn').onclick=()=>{ try{ document.fullscreenElement? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){} };
 
 /* =================== QR =================== */
-const voteUrl = new URL('index.html?v=1201b', location.href).href;
+const voteUrl = new URL('index.html?v=1201d', location.href).href;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent=voteUrl; } }
 function showQR(){ makeQR($('qrBig'),600); $('qrUrl').textContent=voteUrl; $('qrOv').classList.add('on'); }
 $('qrBtn').onclick=showQR; $('qrBtn2').onclick=showQR;
@@ -344,7 +344,7 @@ function buildMaps(){
       npcs:[{id:'aunt',r:6,c:10,dir:'down',look:'aunt'},{id:'kid',r:6,c:9,dir:'down',look:'kid'},
             {id:'bed',r:3,c:12,dir:'left',kind:'bed'},{id:'nurse',r:3,c:13,dir:'left',look:'nurse'},
             {id:'oldman',r:4,c:15,dir:'down',look:'oldman'}],
-      trigs:[{area:(r,c)=>r<=8&&c>=8&&c<=12,once:true,done:false,fn:()=>scene1()}],
+      trigs:[{area:()=>true,once:true,done:false,fn:()=>waitingAct()}],   // 進門後往前走任何一步 → 驚嘆號
       labels:[{t:'手術室・閒人勿入',r:0.45,c:10,size:7}]};
   }
 }
@@ -811,6 +811,13 @@ function skit({scene,roles,cue,crowd,done}){
 }
 
 /* =================== VOTE =================== */
+// 票數 → 百分比（四捨五入後總和剛好 100）
+function pcts(c){
+  const tot=c.reduce((a,b)=>a+b,0); if(!tot) return c.map(()=>0);
+  const raw=c.map(v=>v/tot*100), fl=raw.map(Math.floor); let left=100-fl.reduce((a,b)=>a+b,0);
+  raw.map((v,i)=>[v-fl[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ fl[i]++; left--; } });
+  return fl;
+}
 function vote({title,kind='dir',options,answer=null,seconds=30,marks=null}){
   const MK=marks||['①','②','③','④'];
   return new Promise(async res=>{
@@ -829,12 +836,12 @@ function vote({title,kind='dir',options,answer=null,seconds=30,marks=null}){
     }
     $('vNote').textContent = online? '觀眾手機已同步顯示題目' : '（投票未連線：倒數結束後，主持人點最多人的選項）';
     function paint(){
-      const tot=counts.reduce((a,b)=>a+b,0);
+      const tot=counts.reduce((a,b)=>a+b,0), pc=pcts(counts);
       document.querySelectorAll('#vOpts .opt').forEach((el,i)=>{
-        el.querySelector('.fill').style.width=(tot?counts[i]/tot*100:0)+'%';
-        el.querySelector('.ct').textContent= online? `${counts[i]} 票` : '';
+        el.querySelector('.fill').style.width=pc[i]+'%';
+        el.querySelector('.ct').textContent= online? `${pc[i]}%` : '';   // 只顯示 %，不顯示票數
       });
-      $('vTotal').textContent= online? `共 ${tot} 票` : '';
+      $('vTotal').textContent= '';
     }
     paint();
     ov.classList.add('on'); document.body.classList.add('voting');
@@ -892,7 +899,13 @@ async function openWaitingDoor(){
   const aunt=NPCS.find(n=>n.id==='aunt'); if(aunt) aunt.dir='down';
   await doorFxFadeOut();
   showBanner('🪑 手術室等候室');
-  await wait(500);
+  await wait(400);
+  mode='walk';                         // 交還給主持人：自己往前走一步
+  showHint('往前走一步 ⬆️');
+}
+async function waitingAct(){
+  showHint(''); held=null;
+  await wait(250);
   await bigBang();                     // 大驚嘆號 → 開燈演戲
   await votePart();
 }
@@ -999,10 +1012,14 @@ function bigBang(){
 }
 
 /* =================== 照片展示（A → 故障 → B） =================== */
-let FX=null; import('./showfx.js?v=1201b').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
+let FX=null; import('./showfx.js?v=1201d').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
 let photoStage=null;
+// 照片加版本號，避免手機／瀏覽器一直顯示舊照片（換照片後把 PHOTO_V 改掉即可）
+const PHOTO_V='1201d';
+const bustImg=s=>(!s||/[?]|^(data:|blob:)/.test(s))? s : s+'?v='+PHOTO_V;
 async function photoScene(a,b,caption=''){
   if(!FX) return;
+  a=bustImg(a); b=bustImg(b);
   const ov=$('photoOv'); ov.classList.add('on'); if(!photoStage) photoStage=FX.createStage($('photoBox'));
   let online = !!(api && api.isHost());
   if(online){ try{ await api.setState({status:'show',img:a,fx:'fade',caption,round:'show'+Date.now().toString(36)}); }catch(e){ console.error(e); online=false; } }
@@ -1011,7 +1028,7 @@ async function photoScene(a,b,caption=''){
   await waitBtn('⚡ 變成 B');
   if(online){ try{ await api.setState({status:'show',img:b,fx:'glitch',caption}); }catch(e){ console.error(e); } }
   try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
-  await FX.glitchTo(photoStage,b,{sound: sound&&actx? FX.glitchSound(actx):null});
+  await FX.glitchTo(photoStage,b,{sound: sound&&actx? FX.glitchSound(actx):null, actx: sound?actx:null});
   await waitBtn('▶ 繼續');
   if(online){ try{ await api.setState({status:'idle'}); }catch(e){} }
   ov.classList.remove('on');
