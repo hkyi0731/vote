@@ -59,13 +59,13 @@ footer{text-align:center;font-size:12px;color:#5d6d7d;padding-bottom:10px}
   <div class="wait"><div class="big">⏳</div><b>連線中…</b></div>
 </main>
 <div id="showWrap"><div id="showBox"></div><div id="showCap"></div></div>
-<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出</footer>
+<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1201b</span></footer>
 
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
-import { connect, IS_DEMO } from './common.js';
-import { createStage, showImage, glitchTo } from './showfx.js';
+import { connect, IS_DEMO } from './common.js?v=1201b';
+import { createStage, showImage, glitchTo } from './showfx.js?v=1201b';
 let stage=null, shownImg=null, showQ=Promise.resolve();
 function handleShow(st){
   const w=document.getElementById('showWrap');

@@ -259,7 +259,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 /* =================== VOTE BACKEND =================== */
 let api=null, backendMode='offline';
 try{
-  const m = await import('./common.js');
+  const m = await import('./common.js?v=1201b');
   api = await m.connect();
   backendMode = api.mode;
 }catch(e){ console.warn('投票系統未連線，改用主持人手動選',e); api=null; }
@@ -292,7 +292,7 @@ $('sndBtn').onclick=()=>{ sound=!sound; $('sndBtn').textContent=sound?'🔊':'�
 $('fsBtn').onclick=()=>{ try{ document.fullscreenElement? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){} };
 
 /* =================== QR =================== */
-const voteUrl = new URL('index.html', location.href).href;
+const voteUrl = new URL('index.html?v=1201b', location.href).href;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent=voteUrl; } }
 function showQR(){ makeQR($('qrBig'),600); $('qrUrl').textContent=voteUrl; $('qrOv').classList.add('on'); }
 $('qrBtn').onclick=showQR; $('qrBtn2').onclick=showQR;
@@ -999,13 +999,14 @@ function bigBang(){
 }
 
 /* =================== 照片展示（A → 故障 → B） =================== */
-let FX=null; import('./showfx.js').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
+let FX=null; import('./showfx.js?v=1201b').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
 let photoStage=null;
 async function photoScene(a,b,caption=''){
   if(!FX) return;
   const ov=$('photoOv'); ov.classList.add('on'); if(!photoStage) photoStage=FX.createStage($('photoBox'));
-  const online = api && api.isHost();
-  if(online){ try{ await api.setState({status:'show',img:a,fx:'fade',caption,round:'show'+Date.now().toString(36)}); }catch(e){ console.error(e); } }
+  let online = !!(api && api.isHost());
+  if(online){ try{ await api.setState({status:'show',img:a,fx:'fade',caption,round:'show'+Date.now().toString(36)}); }catch(e){ console.error(e); online=false; } }
+  if(!online && api && api.mode==='firebase') showHint('⚠️ 主持人沒有登入或連線失敗：照片只會出現在大螢幕，手機看不到',6000);
   await FX.showImage(photoStage,a);
   await waitBtn('⚡ 變成 B');
   if(online){ try{ await api.setState({status:'show',img:b,fx:'glitch',caption}); }catch(e){ console.error(e); } }
