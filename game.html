@@ -306,13 +306,13 @@ $('qrCorner').onclick=()=>$('qrCorner').classList.remove('on');
 
 /* =================== MAP（魔幻森林醫院） =================== */
 const T=16, COLS=20, ROWS=12, VW=COLS*T, VH=ROWS*T;
-const BLOCK=new Set(['T','H','M','w','C','S','P','Y','c','L','O','V']);
+const BLOCK=new Set(['T','H','M','w','C','S','P','Y','c','L','O','V','N','K','X','R','Q','U','A','J']);
 let MAPS={}, M=null, grid=null, NPCS=[], TRIG=[], doorOpen=0, flies=[], sparks=[], GLOW=[];
 function blank(ch){ return Array.from({length:ROWS},()=>Array(COLS).fill(ch)); }
 function fillR(G,r0,c0,r1,c1,ch){ for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++) G[r][c]=ch; }
 function hsh(r,c,k=0){ return (((r+1)*73856093)^((c+1)*19349663)^(k*83492791))>>>0; }
 function buildMaps(){
-  MAPS={}; doorOpen=0;
+  MAPS={}; doorOpen=0; STAGE=1; OR_PATIENT=false; XFER=null; resetCart();
   { // 森林入口
     const G=blank('G');
     for(let r=0;r<ROWS;r++){ G[r][0]='T'; G[r][19]='T'; }
@@ -347,6 +347,88 @@ function buildMaps(){
       trigs:[{area:()=>true,once:true,done:false,fn:()=>waitingAct()}],   // 進門後往前走任何一步 → 驚嘆號
       labels:[{t:'手術室・閒人勿入',r:0.45,c:10,size:7}]};
   }
+  { // 恢復室
+    const G=blank('q');
+    fillR(G,0,0,1,19,'w'); for(let r=0;r<ROWS;r++){ G[r][0]='w'; G[r][19]='w'; } for(let c=0;c<COLS;c++) G[11][c]='w';
+    G[11][9]='e'; G[11][10]='e';
+    for(let r=3;r<=6;r++) G[r][19]='X';                 // 右邊出口 → 手術室走廊
+    [3,7,11,15].forEach(c=>G[1][c]='N');                // 床頭監視器
+    [5,9,13].forEach(c=>G[2][c]='K');                   // 床與床之間的圍簾
+    G[2][1]='P'; fillR(G,8,2,8,6,'C'); G[10][1]='L'; G[10][18]='L'; G[8][17]='P';
+    MAPS.pacu={id:'pacu',G,floor:'q',dark:.08,flies:10,
+      npcs:[{id:'b1',r:2,c:3,kind:'pbed',hair:'#d0d0d0'},{id:'b2',r:2,c:7,kind:'pbed',hair:'#3a2a20'},{id:'b4',r:2,c:15,kind:'pbed',hair:'#7a5232'},
+            {id:'pnurse',r:9,c:4,dir:'up',look:'nurse'}],
+      trigs:[], cartExit:(ch,r)=> ch==='X' ? ()=>toCorridor(r) : null,
+      labels:[{t:'🛏️ 恢復室',r:0.5,c:10,size:7},{t:'手術室走廊 ➡',r:2.3,c:17.4,size:5}]};
+  }
+  { // 手術室走廊
+    const G=blank('k');
+    fillR(G,0,0,2,19,'w'); fillR(G,9,0,11,19,'w'); for(let r=0;r<ROWS;r++){ G[r][0]='w'; G[r][19]='w'; }
+    for(let r=3;r<=6;r++) G[r][0]='X';
+    G[2][3]='R'; G[2][4]='R'; G[2][8]='R'; G[2][9]='R'; G[2][14]='Q'; G[2][15]='Q';
+    G[8][6]='L'; G[8][12]='L'; G[8][17]='P'; G[3][18]='P';
+    MAPS.corr={id:'corr',G,floor:'k',dark:.12,flies:14,npcs:[],trigs:[],
+      cartExit:(ch)=> ch==='Q' ? enterOR : null,
+      labels:[{t:'第 1 房',r:1.2,c:4,size:5.5},{t:'第 2 房',r:1.2,c:9,size:5.5},{t:'🌲 魔幻森林房 🌲',r:1.05,c:15,size:7}]};
+  }
+  { // 魔幻森林房（手術室）
+    const G=blank('z');
+    fillR(G,0,0,1,19,'w'); for(let r=0;r<ROWS;r++){ G[r][0]='w'; G[r][19]='w'; } for(let c=0;c<COLS;c++) G[11][c]='w';
+    G[11][9]='e'; G[11][10]='e';
+    fillR(G,4,10,6,10,'U'); G[3][12]='A'; G[1][7]='N'; G[1][13]='N'; fillR(G,7,14,7,15,'J');
+    G[2][1]='T'; G[2][18]='T'; G[10][1]='T'; G[10][18]='T';
+    [[3,2],[9,3],[3,17],[9,16],[6,2],[6,17]].forEach(([r,c])=>G[r][c]='M');
+    MAPS.or={id:'or',G,floor:'z',dark:.06,flies:24,
+      npcs:[{id:'surgeon',r:5,c:8,dir:'right',look:'surgeon'},{id:'scrub',r:6,c:14,dir:'left',look:'scrub'}],
+      trigs:[], labels:[{t:'🌲 魔幻森林房 🌲',r:0.5,c:10,size:7}]};
+  }
+}
+/* ---------- 病床（可以推） ---------- */
+let STAGE=1, OR_PATIENT=false, XFER=null;
+const OPP={up:'down',down:'up',left:'right',right:'left'};
+const STEPC=.26;   // 推床時走比較慢
+const CART={map:null,r:0,c:0,fr:0,fc:0,t:1,dir:'up',pdir:'up',on:false,patient:true,turning:false};
+function resetCart(){ Object.assign(CART,{map:'pacu',r:2,c:11,fr:2,fc:11,t:1,dir:'up',pdir:'up',on:false,patient:true,turning:false}); }
+function placeCart(map,r,c,dir){ Object.assign(CART,{map,r,c,fr:r,fc:c,t:1,dir,pdir:dir,turning:false}); }
+function cartHere(){ return !!(CART.map && M && CART.map===M.id); }
+function cartAt(r,c){ return cartHere() && CART.r===r && CART.c===c; }
+function cartFree(r,c){ const ch=tileAt(r,c); if(BLOCK.has(ch)||ch==='e') return false; if(npcAt(r,c)) return false; if(r===P.r&&c===P.c) return false; return true; }
+let lastCartBump=0;
+function bumpCart(){ const n=performance.now(); if(n-lastCartBump>350){ lastCartBump=n; beep(110,.06,.04,'square'); } }
+function squeak(){ beep(150+Math.random()*30,.07,.02,'triangle'); }
+function tryGrab(){
+  if(!cartHere()||CART.on) return false;
+  const [dr,dc]=DIRV[P.dir]; if(CART.r!==P.r+dr||CART.c!==P.c+dc) return false;
+  CART.on=true; CART.dir=P.dir; CART.pdir=P.dir; held=null;
+  chime([523,659,784]); spark(CART.c*T+8,CART.r*T+4,12,['#ffe58f','#7af5ff','#ff8fd1']);
+  showHint('推床中：方向鍵 推／拉／轉彎，往右推到「手術室走廊」➡️');
+  return true;
+}
+function cartStep(dir){
+  const [dr,dc]=DIRV[dir];
+  if(dir===CART.dir){                       // 往前推
+    const nr=CART.r+dr, nc=CART.c+dc, ch=tileAt(nr,nc);
+    const ex=M.cartExit && M.cartExit(ch,nr,nc);
+    if(ex){ held=null; run(ex); return; }
+    if(!cartFree(nr,nc)){ bumpCart(); return; }
+    P.fr=P.r; P.fc=P.c; P.r=CART.r; P.c=CART.c; P.t=0; P.moving=true; P.dir=dir;
+    CART.fr=CART.r; CART.fc=CART.c; CART.r=nr; CART.c=nc; CART.t=0; CART.pdir=CART.dir; squeak();
+  } else if(dir===OPP[CART.dir]){           // 往後拉
+    const nr=P.r+dr, nc=P.c+dc;
+    if(!walkable(nr,nc)){ bumpCart(); return; }
+    CART.fr=CART.r; CART.fc=CART.c; CART.r=P.r; CART.c=P.c; CART.t=0; CART.pdir=CART.dir;
+    P.fr=P.r; P.fc=P.c; P.r=nr; P.c=nc; P.t=0; P.moving=true; P.dir=CART.dir; squeak();
+  } else {                                   // 轉彎（人不動，床繞過來）
+    const nr=P.r+dr, nc=P.c+dc;
+    const ex=M.cartExit && M.cartExit(tileAt(nr,nc),nr,nc);
+    if(ex){ held=null; P.dir=dir; CART.dir=dir; run(ex); return; }
+    if(!cartFree(nr,nc)){ bumpCart(); return; }
+    CART.fr=CART.r; CART.fc=CART.c; CART.r=nr; CART.c=nc; CART.t=0; CART.pdir=CART.dir; CART.dir=dir; CART.turning=true; P.dir=dir; squeak();
+  }
+}
+function cartArrive(){
+  if(mode!=='walk' || !CART.on || !cartHere()) return;
+  if(M.id==='or' && [[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>tileAt(CART.r+a,CART.c+b)==='U')){ held=null; run(transferPatient); }
 }
 function loadMap(id,r,c,dir){
   M=MAPS[id]; grid=M.G; NPCS=M.npcs; TRIG=M.trigs;
@@ -368,14 +450,17 @@ const LOOKS={
   patient:{top:'#9fc3e0',pants:'#9fc3e0',hair:'#3a2a20'},
   junior:{coat:'#f4f6f8',inner:'#2bb3c9',pants:'#1f6f8b',hair:'#3a2a1a',glasses:true},
   attending:{coat:'#f4f6f8',inner:'#334',pants:'#333',hair:'#777',glasses:true},
+  surgeon:{top:'#3f8f6a',inner:'#3f8f6a',pants:'#3f8f6a',shoes:'#e8e8e8',hair:'#2a1d14',cap:'#2f7a5a',mask:true},
+  scrub:{top:'#2f6f9f',inner:'#2f6f9f',pants:'#2f6f9f',shoes:'#e8e8e8',hair:'#2a1d14',hairStyle:'bun',cap:'#ff9ec0',mask:true},
 };
-const NAMES={me:'立勛',aunt:'病人家屬（阿姨）',kid:'家屬的小孩',oldman:'等候的阿伯',nurse:'護理師',elf:'精靈掛號員',patient:'病人',junior:'學弟',attending:'主治（LINE）',phone:'📞 電話'};
+const NAMES={me:'立勛',aunt:'病人家屬（阿姨）',kid:'家屬的小孩',oldman:'等候的阿伯',nurse:'護理師',elf:'精靈掛號員',surgeon:'外科醫師',scrub:'刷手護理師',patient:'病人',junior:'學弟',attending:'主治（LINE）',phone:'📞 電話'};
 function npcAt(r,c){ return NPCS.find(n=>!n.hidden && Math.round(n.r)===r && Math.round(n.c)===c); }
 function walkable(r,c){
   const ch=tileAt(r,c);
   if(BLOCK.has(ch)) return false;
   if(ch==='D' && doorOpen<1) return false;
   if(npcAt(r,c)) return false;
+  if(cartAt(r,c)) return false;
   return true;
 }
 function moveNPC(id,path,stepSec=.32){
@@ -421,16 +506,22 @@ function bumped(r,c){ // 撞到關著的門也會開門
   if(mode!=='walk' || !M) return;
   const now=performance.now(); if(now-lastBump<400) return; lastBump=now;
   if(M.id==='hall' && tileAt(r,c)==='D' && doorOpen<1 && P.r===3){ held=null; run(openWaitingDoor); }
+  if(cartAt(r,c) && !CART.on){ tryGrab(); return; }
+  if(M.id==='waiting' && tileAt(r,c)==='O'){ if(STAGE>=2){ held=null; run(goPacu); } return; }
+  if(M.id==='pacu' && tileAt(r,c)==='X' && !CART.on){ showHint('先去推今天的病人 🛏️',2500); return; }
 }
 function update(dt){
+  const pushing = CART.on && cartHere();
   if(P.moving){
-    P.t+=dt/STEP; P.walk+=dt*10;
-    if(P.t>=1){ P.t=1; P.moving=false; onArrive(); }
+    P.t+=dt/(pushing?STEPC:STEP); P.walk+=dt*(pushing?7:10);
+    if(pushing && !CART.turning) CART.t=Math.min(1,P.t);
+    if(P.t>=1){ P.t=1; P.moving=false; if(pushing){ CART.t=1; cartArrive(); } onArrive(); }
   }
-  if(!P.moving){
+  if(CART.turning){ CART.t+=dt/.22; if(CART.t>=1){ CART.t=1; CART.turning=false; cartArrive(); } }
+  if(!P.moving && !CART.turning){
     if(autoPath && autoPath.length){ const n=autoPath.shift(); const dir=n[0]<P.r?'up':n[0]>P.r?'down':n[1]<P.c?'left':'right'; tryStep(dir); }
     else if(autoPath){ autoPath=null; const f=autoDone; autoDone=null; f&&f(); }
-    else if(mode==='walk' && held) tryStep(held);
+    else if(mode==='walk' && held){ if(pushing) cartStep(held); else tryStep(held); }
   }
   npcUpdate(dt);
   for(const f of flies){ f.ph+=dt*f.sp; f.x+=Math.cos(f.ph*1.3)*dt*6; f.y+=Math.sin(f.ph)*dt*4; if(f.x<0)f.x+=VW; if(f.x>VW)f.x-=VW; if(f.y<0)f.y+=VH; if(f.y>VH)f.y-=VH; }
@@ -456,7 +547,9 @@ function spark(x,y,n,cols,opt={}){
 /* =================== TRIGGERS =================== */
 function onArrive(){
   if(mode!=='walk' || !M) return;
+  if(CART.on && cartHere()) return;          // 推床中不觸發一般出口
   const ch=tileAt(P.r,P.c);
+  if(M.id==='pacu' && ch==='e'){ held=null; run(()=>goMap('waiting',2,10,'down','🪑 手術室等候室')); return; }
   if(M.id==='outside' && ch==='E'){ held=null; run(enterHospital); return; }
   if(M.id==='hall' && ch==='e'){ held=null; run(()=>goMap('outside',5,10,'down','🌙 中國醫藥大學附設醫院')); return; }
   if(M.id==='hall' && ch==='D'){ held=null; run(enterWaiting); return; }
@@ -544,7 +637,7 @@ function drawTile(r,c,t){
       if(below && !['w','D','O','V'].includes(below) || (['D','O','V'].includes(below)===false && r===ROWS-1)){
         // wall face
       }
-      const face = !['w','D','O','V'].includes(below) && r<ROWS-1;
+      const face = !['w','D','O','V','N','R','Q'].includes(below) && r<ROWS-1;
       if(face){
         R(x,y,T,T,'#5a3d24'); R(x,y+5,T,1,'#4a311c'); R(x,y+10,T,1,'#4a311c'); R(x+(h%4)*4,y,1,T,'#6b4a2e');
         R(x,y,T,3,'#2f7d52'); if(h%2) R(x+(h%12),y+3,3,4,'#3fa06a'); if(h%5===0) addGlow(x+(h%12)+2,y+5,4,[255,150,230],.45);
@@ -553,8 +646,73 @@ function drawTile(r,c,t){
       }
       break;
     }
+    case 'q': case 'k': case 'z': floorTile(x,y,r,c,h,t); break;
+    case 'N': {
+      R(x,y,T,T,'#5a3d24'); R(x,y,T,3,'#2f7d52'); R(x+2,y+4,12,9,'#111'); R(x+3,y+5,10,7,'#06261a');
+      const ph=Math.floor(t*10+c*3)%10;
+      for(let i=0;i<10;i++){ const yy=i===ph?y+6:i===(ph+1)%10?y+10:y+8; R(x+3+i,yy,1,1,'#3ef08a'); }
+      addGlow(x+8,y+8,9,[80,255,150],.3);
+      break;
+    }
+    case 'K': {
+      floorTile(x,y,r,c,h,t);
+      R(x+1,y-5,14,1,'#8d979f'); R(x+2,y-4,12,18,'#a7dcc4');
+      for(let i=0;i<4;i++) R(x+3+i*3,y-4,1,18,'#86c2a8');
+      R(x+2,y+13,12,1,'#86c2a8'); R(x+4,y+2,2,2,'#ff8fd1'); R(x+9,y+8,2,2,'#ffe58f');
+      break;
+    }
+    case 'X': {
+      floorTile(x,y,r,c,h,t);
+      const L0=c===0;
+      R(L0?x+2:x+3,y,11,T,'rgba(170,225,240,.45)'); R(L0?x+2:x+3,y,1,T,'#8d979f'); R(L0?x+12:x+13,y,1,T,'#8d979f');
+      if(r===3||r===6) R(L0?x+2:x+3,r===3?y:y+T-1,11,1,'#8d979f');
+      addGlow(x+8,y+8,10,[120,255,200],.25+.1*Math.sin(t*3+r));
+      break;
+    }
+    case 'R': {
+      R(x,y,T,T,'#5a3d24'); R(x,y,T,3,'#2f7d52');
+      const left=tileAt(r,c+1)==='R';
+      R(left?x+1:x,y+3,15,13,'#c8d3da'); R(left?x+15:x,y+3,1,13,'#8d979f'); R(left?x+4:x+3,y+6,8,4,'#9fd6e6');
+      R(left?x+1:x,y+13,15,3,'#a5b1b8');
+      if(left){ R(x+12,y,8,3,'#ff4d5e'); addGlow(x+16,y+1,8,[255,80,90],.4+.3*Math.sin(t*4+c)); }
+      break;
+    }
+    case 'Q': {
+      R(x,y,T,T,'#3b2716');
+      const left=tileAt(r,c+1)==='Q', pulse=.5+.5*Math.sin(t*2.5);
+      R(left?x+1:x,y+2,15,14,'#2d6b52'); R(left?x+15:x,y+2,1,14,'#d9ffe8');
+      R(left?x+3:x+2,y+5,10,6,'#163d30'); R(left?x+5:x+4,y+6,6,4,`rgba(122,245,255,${.5+.4*pulse})`);
+      R(left?x+1:x,y+2,15,1,'#3fa06a'); R(left?x+2:x+10,y+1,4,3,'#3fa06a'); R(left?x+8:x+4,y,3,3,'#ff8fd1');
+      if(left){ R(x+12,y-1,8,3,'#3ef08a'); }
+      addGlow(left?x+16:x,y+9,22,[120,255,200],.35+.3*pulse);
+      if(Math.random()<.03) spark(left?x+16:x,y+10,1,['#7af5ff','#ffe58f','#ff8fd1'],{spread:30,up:20});
+      break;
+    }
+    case 'U': {
+      floorTile(x,y,r,c,h,t);
+      const top=r===4, bot=r===6;
+      R(x+2,y+(top?2:0),12,T-(top?2:0)-(bot?2:0),'#7d8b93'); R(x+3,y+(top?3:0),10,T-(top?3:0)-(bot?3:0),'#3a4a55');
+      if(r===5){ R(x-5,y+4,7,3,'#3a4a55'); R(x+14,y+4,7,3,'#3a4a55'); }
+      break;
+    }
+    case 'A': {
+      floorTile(x,y,r,c,h,t);
+      R(x+1,y-7,14,21,'#cfd6db'); R(x+1,y-7,14,1,'#eef2f4'); R(x+3,y-5,10,6,'#06261a');
+      const ph=Math.floor(t*8)%10; for(let i=0;i<9;i++) R(x+4+i,y-2-(i===ph?2:0),1,1,'#3ef08a');
+      R(x+3,y+3,3,4,'#e7c43a'); R(x+7,y+3,3,4,'#3a8fe0'); R(x+12,y+5,3,6,'#333');
+      addGlow(x+8,y-2,9,[80,255,150],.3);
+      break;
+    }
+    case 'J': {
+      floorTile(x,y,r,c,h,t);
+      R(x,y+3,T,10,'#c8d3da'); R(x+1,y+4,14,8,'#3a7fbf'); R(x+3,y+6,7,1,'#eef2f4'); R(x+5,y+9,8,1,'#eef2f4');
+      if(c===15){ R(x+2,y+7,3,3,'#eef2f4'); }
+      R(x+1,y+13,2,3,'#8d979f'); R(x+13,y+13,2,3,'#8d979f');
+      break;
+    }
     case 'f': case 'e': case 'C': case 'S': case 'P': case 'Y': case 'L': {
-      R(x,y,T,T,(r%2)?'#8a6a45':'#82633f'); R(x,y+7,T,1,'#6f5233'); R(x+((r*5+c*3)%14),y,1,7,'#6f5233'); R(x+((r*7+c*5)%14),y+8,1,8,'#6f5233');
+      if(M.floor && M.floor!=='wood') floorTile(x,y,r,c,h,t);
+      else { R(x,y,T,T,(r%2)?'#8a6a45':'#82633f'); R(x,y+7,T,1,'#6f5233'); R(x+((r*5+c*3)%14),y,1,7,'#6f5233'); R(x+((r*7+c*5)%14),y+8,1,8,'#6f5233'); }
       if(ch==='e'){ R(x+1,y+2,14,12,'#7a3b3b'); R(x+3,y+4,10,8,'#94504a'); }
       if(ch==='C'){ R(x,y+3,T,11,'#5a3d24'); R(x,y+3,T,2,'#7d5838'); if(c===3){ R(x+5,y-1,6,5,'#3fa06a'); addGlow(x+8,y+1,6,[150,255,180],.4); } if(c===6){ R(x+4,y+4,8,3,'#f4f4f4'); } }
       if(ch==='S'){ R(x,y+5,T,6,'#7d5838'); R(x,y+5,T,1,'#9c7448'); R(x+1,y+11,2,3,'#4a311c'); R(x+13,y+11,2,3,'#4a311c'); }
@@ -599,6 +757,61 @@ function drawTile(r,c,t){
     }
     default: R(x,y,T,T,'#222');
   }
+}
+function floorTile(x,y,r,c,h,t){
+  const f=M.floor;
+  if(f==='q'){ // 恢復室：淡綠磁磚
+    R(x,y,T,T,(r+c)%2?'#cfe6dc':'#c6ded3'); R(x,y,T,1,'#b2cdc1'); R(x,y,1,T,'#b2cdc1');
+    if(h%7===0){ R(x+(h%10)+2,y+(h%9)+3,3,2,'#6fbf8f'); R(x+(h%10)+3,y+(h%9)+2,1,1,'#6fbf8f'); }
+  } else if(f==='k'){ // 走廊：亮面地板 + 綠色導引箭頭
+    R(x,y,T,T,(c%2)?'#b9c9c4':'#b3c4be'); R(x,y,T,1,'#a3b5af');
+    const arrow=(r===6&&c>=2&&c<=13)?'right':((c===14||c===15)&&r>=3&&r<=6)?'up':null;
+    if(arrow){ const k=.45+.55*Math.max(0,Math.sin(t*4-(arrow==='right'?c:(10-r))*.9)), col=`rgba(62,240,138,${k})`;
+      if(arrow==='right'){ R(x+5,y+4,2,2,col); R(x+7,y+6,2,2,col); R(x+9,y+8,2,2,col); R(x+7,y+10,2,2,col); R(x+5,y+12,2,2,col); }
+      else { R(x+4,y+9,2,2,col); R(x+6,y+7,2,2,col); R(x+8,y+5,2,2,col); R(x+10,y+7,2,2,col); R(x+12,y+9,2,2,col); }
+      addGlow(x+8,y+8,7,[62,240,138],.35*k); }
+  } else if(f==='z'){ // 魔幻森林房：深綠地板＋發光樹根
+    R(x,y,T,T,(r+c)%2?'#2e5f55':'#2a584f'); R(x,y,T,1,'#24504a'); R(x,y,1,T,'#24504a');
+    if(h%5===0){ R(x+(h%9),y+(h%11)+2,6,1,'#3fa06a'); R(x+(h%9)+5,y+(h%11)+3,4,1,'#3fa06a'); addGlow(x+(h%9)+4,y+(h%11)+3,5,[120,255,170],.3+.2*Math.sin(t*2+h)); }
+  } else { R(x,y,T,T,'#222'); }
+}
+/* ---- 病床（top-down，dir = 床頭朝向／推的方向） ---- */
+function drawCartBed(px,py,dir,o={}){
+  const cx=px+8, cy=py+8, vert=dir==='up'||dir==='down', [dr,dc]=DIRV[dir];
+  const Ln=26, W=14;
+  let x0,y0,w,h;
+  if(vert){ w=W; h=Ln; x0=cx-W/2; y0=cy-Ln/2+dr; } else { w=Ln; h=W; x0=cx-Ln/2+dc; y0=cy-W/2; }
+  x0=Math.round(x0); y0=Math.round(y0);
+  R(x0+1,y0+h,w,2,'rgba(0,0,0,.25)');
+  R(x0,y0+h-1,2,2,'#333'); R(x0+w-2,y0+h-1,2,2,'#333');
+  R(x0,y0,w,h,'#9aa6ae'); R(x0+1,y0+1,w-2,h-2,'#f4f6f8');
+  const skin='#f1c7a0', hair=o.hair||'#3a2a20';
+  // 枕頭 + 頭在床頭（推的方向那端）
+  let hx,hy;
+  if(dir==='up'){ R(x0+2,y0+2,w-4,6,'#ffffff'); hx=cx-3; hy=y0+3; }
+  else if(dir==='down'){ R(x0+2,y0+h-8,w-4,6,'#ffffff'); hx=cx-3; hy=y0+h-9; }
+  else if(dir==='left'){ R(x0+2,y0+2,6,h-4,'#ffffff'); hx=x0+3; hy=cy-3; }
+  else { R(x0+w-8,y0+2,6,h-4,'#ffffff'); hx=x0+w-9; hy=cy-3; }
+  if(o.patient!==false){
+    R(hx,hy,6,6,skin);
+    if(dir==='up') R(hx,hy,6,2,hair); else if(dir==='down') R(hx,hy+4,6,2,hair); else if(dir==='left') R(hx,hy,2,6,hair); else R(hx+4,hy,2,6,hair);
+    if(dir==='up'){ R(x0+1,y0+10,w-2,h-12,'#7fc3c9'); R(x0+1,y0+10,w-2,1,'#a6dbe0'); }
+    else if(dir==='down'){ R(x0+1,y0+2,w-2,h-12,'#7fc3c9'); R(x0+1,y0+h-11,w-2,1,'#a6dbe0'); }
+    else if(dir==='left'){ R(x0+10,y0+1,w-12,h-2,'#7fc3c9'); R(x0+10,y0+1,1,h-2,'#a6dbe0'); }
+    else { R(x0+2,y0+1,w-12,h-2,'#7fc3c9'); R(x0+w-11,y0+1,1,h-2,'#a6dbe0'); }
+  }
+  R(x0,y0,1,h,'#7d8b93'); R(x0+w-1,y0,1,h,'#7d8b93');
+  // 點滴架
+  let ix,iy;
+  if(dir==='up'){ ix=x0+w; iy=y0-8; } else if(dir==='down'){ ix=x0+w; iy=y0+h-18; } else if(dir==='left'){ ix=x0+1; iy=y0-12; } else { ix=x0+w-2; iy=y0-12; }
+  R(ix,iy,1,16,'#c8d3da'); R(ix-2,iy,5,6,'rgba(190,235,255,.85)'); R(ix-1,iy+4,3,1,'#7af5ff');
+  addGlow(ix,iy+3,6,[150,230,255],.35);
+}
+function drawPatientBlock(cx,cy,pillow){
+  cx=Math.round(cx); cy=Math.round(cy);
+  if(pillow) R(cx-5,cy-15,10,5,'#ffffff');
+  R(cx-5,cy-7,10,19,'#7fc3c9'); R(cx-5,cy-7,10,1,'#a6dbe0');
+  R(cx-3,cy-13,6,6,'#f1c7a0'); R(cx-3,cy-13,6,2,'#3a2a20');
 }
 /* ---- 擬真比例人物（高解析度繪製：1 格 = 32px） ---- */
 function shade(hex,k){ const n=parseInt(hex.slice(1),16); let r=(n>>16)&255,g2=(n>>8)&255,b=n&255; r=Math.round(r*k); g2=Math.round(g2*k); b=Math.round(b*k); return `rgb(${Math.min(255,r)},${Math.min(255,g2)},${Math.min(255,b)})`; }
@@ -713,11 +926,28 @@ function render(){
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) drawTile(r,c,t);
   for(const lb of M.labels) label(lb.t,lb.c*T,lb.r*T,{size:lb.size||7,bg:'rgba(14,30,22,.88)',col:'#f3cf6b'});
   // entities sorted by y
-  const ents=NPCS.filter(n=>!n.hidden).map(n=>({y:n.r*T,draw:()=> n.kind==='bed' ? drawBed(n.c*T,n.r*T,n.dir) : drawHuman((n.c*T+8)*2,(n.r*T+T)*2-2,n.dir,n.walk??null,LOOKS[n.look])}));
+  const ents=NPCS.filter(n=>!n.hidden).map(n=>({y:n.r*T,draw:()=> n.kind==='bed' ? drawBed(n.c*T,n.r*T,n.dir) : n.kind==='pbed' ? drawCartBed(n.c*T,n.r*T,'up',{hair:n.hair}) : drawHuman((n.c*T+8)*2,(n.r*T+T)*2-2,n.dir,n.walk??null,LOOKS[n.look])}));
   const py=(P.fr+(P.r-P.fr)*P.t)*T, px=(P.fc+(P.c-P.fc)*P.t)*T;
+  if(cartHere()){
+    const k=CART.t, br=(CART.fr+(CART.r-CART.fr)*k)*T, bc=(CART.fc+(CART.c-CART.fc)*k)*T, bd=CART.turning&&k<.5?CART.pdir:CART.dir;
+    const lift=(CART.on&&bd==='up')?-5:0;   // 往上推時床稍微往前，不會被人擋住
+    ents.push({y:br,draw:()=>drawCartBed(bc,br+lift,bd,{patient:CART.patient})});
+    if(!CART.on && M.id==='pacu') label('▼ 今天的病人',bc+8,br-12+Math.sin(t*5)*2,{size:5.5,bg:'rgba(14,30,22,.85)',col:'#ffe58f'});
+  }
+  if(M.id==='or' && OR_PATIENT) ents.push({y:4*T,draw:()=>drawPatientBlock(10*T+8,5*T+8,true)});
+  if(M.id==='or' && XFER){ const k=Math.min(1,(t-XFER.t0)/XFER.dur), e=k*k*(3-2*k);
+    ents.push({y:99*T,draw:()=>drawPatientBlock(XFER.from.x+(XFER.to.x-XFER.from.x)*e, XFER.from.y+(XFER.to.y-XFER.from.y)*e-Math.sin(Math.PI*k)*10,false)}); }
   ents.push({y:py,draw:()=>drawHuman((px+8)*2,(py+T)*2-2,P.dance>0?(Math.sin(t*9)>0?'left':'right'):P.dir,P.moving?P.walk:null,LOOKS.me,{dance:P.dance>0})});
-  if(!bubbles.some(b=>b.who==='me')) label('立勛',px+8,py-21,{size:5.5,bg:'rgba(14,30,22,.8)',col:'#bff5d4'});
+  if(!bubbles.some(b=>b.who==='me') && !(CART.on&&cartHere()&&CART.dir==='up')) label('立勛',px+8,py-21,{size:5.5,bg:'rgba(14,30,22,.8)',col:'#bff5d4'});
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
+  if(M.id==='or'){ // 無影燈
+    const cx=10*T+8;
+    for(const [lx,ly] of [[cx-20,3.4*T],[cx+20,4.2*T]]){
+      R(lx-1,ly-20,2,14,'#8d979f'); R(lx-7,ly-7,14,14,'#8d979f'); R(lx-6,ly-6,12,12,'#d9dee2'); R(lx-4,ly-4,8,8,'#fffbe0'); R(lx-2,ly-2,4,4,'#ffffff');
+      addGlow(lx,ly,16,[255,250,220],.55);
+    }
+    addGlow(cx,5*T+8,34,[255,250,225],.35);
+  }
   // 夜晚色調 + 發光
   if(M.dark){ g.fillStyle=`rgba(12,10,48,${M.dark})`; g.fillRect(0,0,VW,VH); }
   g.globalCompositeOperation='lighter';
@@ -789,6 +1019,7 @@ function okPressed(){
   }
   if($('skitOv').classList.contains('on')){ if(performance.now()-skitOpenedAt>3000) $('skitGo').click(); return; }
   if($('vGo').style.display!=='none' && $('voteOv').classList.contains('on')){ $('vGo').click(); return; }
+  if(mode==='walk' && !P.moving) tryGrab();
 }
 $('dlg').addEventListener('click',okPressed);
 async function talk(lines){ for(const [sp,txt] of lines) await say(sp,txt); }
@@ -916,12 +1147,49 @@ async function votePart(){
     marks:['A','B','C','D'],
     options:['用厲害的口才說服家屬付錢','叫家屬閉嘴簽下去就對了','威脅他不簽就換你抬著進去','跳抖胸舞轉移家屬注意力，趁機把病人推走'],
     answer:4,seconds:30});
-  return sceneEnd();
+  return afterVote();
 }
-function sceneEnd(){
+/* ---------- 第二場：恢復室 → 推床 → 魔幻森林房 ---------- */
+async function afterVote(){
+  STAGE=2; mode='walk';
+  showHint('演完後，往上走進「手術室・閒人勿入」的門 ⬆️');
+}
+async function goPacu(){
+  showHint(''); held=null;
+  await goMap('pacu',10,10,'up');
+  await wait(300); mode='walk';
+  showHint('走到「今天的病人」床尾，往床走（或按 Enter）開始推床 🛏️');
+}
+async function toCorridor(row){
+  showHint(''); held=null; chime([392,523]);
+  await fadeTo(true); loadMap('corr',row,1,'right'); placeCart('corr',row,2,'right'); P.dir='right';
+  await wait(120); await fadeTo(false); showBanner('🚪 手術室走廊');
+  await wait(300); mode='walk';
+  showHint('跟著地上的綠色箭頭，把病人推進「🌲 魔幻森林房」');
+}
+async function enterOR(){
+  showHint(''); held=null;
+  await wait(150);
+  await orDoorCinematic();             // 全螢幕：刀房自動門打開
+  loadMap('or',10,10,'up'); placeCart('or',9,10,'up'); P.dir='up';
+  await doorFxFadeOut();
+  await wait(400); mode='walk';
+  showHint('把病床推到手術台旁邊 ⬆️');
+}
+async function transferPatient(){
+  showHint(''); held=null;
+  const from={x:CART.c*T+8,y:CART.r*T+8}, to={x:10*T+8,y:5*T+8};
+  CART.patient=false; XFER={from,to,t0:t,dur:1.1}; chime([523,659,784,1046],.12);
+  await wait(1150); XFER=null; OR_PATIENT=true; CART.on=false;
+  spark(to.x,to.y-8,18,['#ffe58f','#7af5ff','#ff8fd1']);
+  await wait(700);
+  await bigBang('surgeon','▶ 繼續');
+  return sceneEnd('🎬 第二場結束','（下一場製作中……）');
+}
+function sceneEnd(title='🎬 第一場結束',sub='（下一場製作中……）'){
   return new Promise(res=>{
-    $('endT').textContent='🎬 第一場結束'; $('endS').textContent='（下一場製作中……）';
-    $('endAgain').style.display='none'; $('endRestart').textContent='↺ 重玩第一場'; $('endOv').classList.add('on');
+    $('endT').textContent=title; $('endS').textContent=sub;
+    $('endAgain').style.display='none'; $('endRestart').textContent='↺ 從頭重玩'; $('endOv').classList.add('on');
     $('endRestart').onclick=()=>{ $('endOv').classList.remove('on'); res(); setTimeout(restart,60); };
   });
 }
@@ -995,16 +1263,120 @@ function doorCinematic(){
     })(t0);
   });
 }
+/* ---------- 全螢幕：魔幻森林房自動門 ---------- */
+function hiss(d=1.1,v=.08){
+  if(!sound) return;
+  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const len=Math.floor(actx.sampleRate*d), buf=actx.createBuffer(1,len,actx.sampleRate), da=buf.getChannelData(0);
+    for(let i=0;i<len;i++) da[i]=(Math.random()*2-1)*Math.pow(1-i/len,1.5);
+    const src=actx.createBufferSource(); src.buffer=buf;
+    const hp=actx.createBiquadFilter(); hp.type='bandpass'; hp.frequency.value=2600; hp.Q.value=.8;
+    hp.frequency.exponentialRampToValueAtTime(900,actx.currentTime+d);
+    const g=actx.createGain(); g.gain.value=v; src.connect(hp); hp.connect(g); g.connect(actx.destination); src.start();
+  }catch(e){}
+}
+function orDoorCinematic(){
+  return new Promise(res=>{
+    const cvd=$('doorFx'), c2=cvd.getContext('2d');
+    const rc=$('stage').getBoundingClientRect(), dp=window.devicePixelRatio||1;
+    cvd.width=rc.width*dp; cvd.height=rc.height*dp; cvd.style.opacity='1'; cvd.classList.add('on');
+    const PW=192, PH=108, off=document.createElement('canvas'); off.width=PW; off.height=PH; const o=off.getContext('2d');
+    const RR=(x,y,w,h,col)=>{ if(w<=0||h<=0) return; o.fillStyle=col; o.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); };
+    const cl=v=>Math.max(0,Math.min(1,v)), ez=v=>v*v*(3-2*v);
+    const parts=[], mist=[]; const t0=performance.now(), END=4.0;
+    let lit=false, opened=false, stepped=false;
+    const DW=80, DH=62, dx=(PW-DW)/2, dy=PH-12-DH;
+    (function frame(now){
+      const tt=(now-t0)/1000;
+      // 牆：深綠木板 + 藤蔓
+      RR(0,0,PW,PH,'#14261d');
+      for(let x=0;x<PW;x+=12){ RR(x,0,11,PH,(x/12)%2?'#1a3326':'#1d3a2b'); RR(x+5,0,1,PH,'#163024'); }
+      for(let i=0;i<16;i++){ const vx=(i*29+7)%PW, vh=14+(i%5)*7; RR(vx,0,2,vh,'#2f7d52'); RR(vx-2,vh-6,5,3,'#3fa06a'); if(i%3===0) RR(vx,vh-2,3,3,'#ff8fd1'); if(i%4===1) RR(vx+1,vh/2,3,2,'#ffe58f'); }
+      // 地板＋綠色導引線
+      RR(0,PH-12,PW,12,'#2a584f'); RR(0,PH-12,PW,1,'#3e7a6c');
+      for(let i=0;i<6;i++){ const k=.4+.6*Math.max(0,Math.sin(tt*5-i)); RR(PW/2-1,PH-2-i*2,2,1,`rgba(62,240,138,${k})`); }
+      // 門後的手術室（打開後才看得到）
+      const oK=cl((tt-1.45)/1.25), e=ez(oK);
+      RR(dx,dy,DW,DH,'#0c1d17');
+      const lg=o.createRadialGradient(PW/2,dy+18,2,PW/2,dy+30,20+e*90);
+      lg.addColorStop(0,`rgba(255,255,235,${.15+.85*e})`); lg.addColorStop(.45,`rgba(160,255,210,${.1+.5*e})`); lg.addColorStop(1,'rgba(80,200,160,0)');
+      o.save(); o.beginPath(); o.rect(dx,dy,DW,DH); o.clip();
+      o.fillStyle=lg; o.fillRect(dx,dy,DW,DH);
+      // 手術台與無影燈剪影
+      RR(PW/2-6,dy+38,12,26,`rgba(40,70,70,${.3+.6*e})`); RR(PW/2-14,dy+10,10,6,`rgba(255,252,225,${.3+.7*e})`); RR(PW/2+4,dy+14,10,6,`rgba(255,252,225,${.3+.7*e})`);
+      RR(PW/2-10,dy,1,10,'rgba(150,160,165,.6)'); RR(PW/2+9,dy,1,14,'rgba(150,160,165,.6)');
+      // 兩片自動門：往兩側滑開
+      const half=DW/2, slide=e*(half+2);
+      const leaf=(x)=>{
+        RR(x,dy,half,DH,'#b9c4cb');
+        for(let i=3;i<half;i+=4) RR(x+i,dy,1,DH,'#aab6bd');
+        RR(x+half/2-9,dy+14,18,14,'#163d30'); RR(x+half/2-8,dy+15,16,12,`rgba(150,255,215,${.45+.3*Math.sin(tt*3)})`);
+        RR(x,dy+DH-10,half,10,'#8d979f'); RR(x,dy+DH-10,half,1,'#d9dee2');
+        // 符文
+        const pk=.5+.5*Math.sin(tt*4); RR(x+half/2-4,dy+40,8,8,`rgba(122,245,255,${.35+.5*pk})`); RR(x+half/2-2,dy+42,4,4,'#e9fffb');
+      };
+      leaf(dx-slide); leaf(dx+half+slide);
+      RR(dx-slide+half-1,dy,1,DH,'#7d8b93'); RR(dx+half+slide,dy,1,DH,'#7d8b93');
+      if(e<.02){ const pk=.5+.5*Math.sin(tt*7); RR(PW/2-1,dy,2,DH,`rgba(190,255,225,${.3+.5*pk})`); }
+      o.restore();
+      // 門框（石框＋青苔）
+      RR(dx-7,dy-5,DW+14,6,'#5d6b6a'); RR(dx-7,dy,7,DH,'#5d6b6a'); RR(dx+DW,dy,7,DH,'#5d6b6a');
+      RR(dx-7,dy-5,DW+14,1,'#8a9a98'); RR(dx-9,dy-8,DW+18,4,'#2f7d52');
+      for(let i=0;i<12;i++) RR(dx-9+i*8,dy-10+(i%2)*2,5,4,i%3?'#3fa06a':'#ff8fd1');
+      for(let i=0;i<5;i++){ RR(dx-8,dy+6+i*14,3,6,'#3fa06a'); RR(dx+DW+5,dy+12+i*13,3,6,'#3fa06a'); }
+      // 腳踏開關（tt=1.1 時被踩下）
+      const pressed=tt>1.1;
+      RR(dx+DW+12,PH-17,12,5,pressed?'#3a5a52':'#5d6b6a'); RR(dx+DW+14,PH-17+(pressed?2:0),8,2,pressed?'#3ef08a':'#9fb0ad');
+      if(pressed && !stepped){ stepped=true; beep(330,.08,.05,'square'); }
+      // 光點、霧氣
+      if(e>0) for(let i=0;i<4;i++) parts.push({x:PW/2+(Math.random()-.5)*DW*e,y:dy+DH*(.3+Math.random()*.6),vx:(Math.random()-.5)*60,vy:-8-Math.random()*40,l:1+Math.random(),c:['#ffe58f','#ff8fd1','#7af5ff','#ffffff','#9dffc8'][i%5]});
+      if(e>0 && Math.random()<.8) mist.push({x:PW/2+(Math.random()-.5)*DW*e,y:PH-14,vx:(Math.random()-.5)*50,r:6+Math.random()*10,l:1.6});
+      for(const m of mist){ m.x+=m.vx/60; m.y-=.15; m.r+=.12; m.l-=1/60; o.fillStyle=`rgba(190,255,225,${Math.max(0,m.l)*.12})`; o.beginPath(); o.arc(m.x,m.y,m.r,0,Math.PI*2); o.fill(); }
+      o.save(); o.globalCompositeOperation='lighter';
+      for(const q of parts){ q.x+=q.vx/60; q.y+=q.vy/60; q.vy+=6/60; q.l-=1/60; o.globalAlpha=Math.max(0,q.l); o.fillStyle=q.c; o.fillRect(q.x,q.y,2,2); }
+      o.restore(); o.globalAlpha=1;
+      for(let i=parts.length-1;i>=0;i--) if(parts[i].l<=0) parts.splice(i,1);
+      for(let i=mist.length-1;i>=0;i--) if(mist[i].l<=0) mist.splice(i,1);
+      // 鏡頭：門開了以後往門裡推進
+      const zk=ez(cl((tt-2.25)/1.6)), zoom=1+zk*1.15;
+      const W=cvd.width, Hh=cvd.height, sc=Math.max(W/PW,Hh/PH)*zoom;
+      const fx=PW/2, fy=PH/2+(dy+DH*.45-PH/2)*zk;
+      const ox=W/2-fx*sc, oy=Hh/2-fy*sc;
+      c2.imageSmoothingEnabled=false; c2.fillStyle='#000'; c2.fillRect(0,0,W,Hh);
+      c2.drawImage(off,ox,oy,PW*sc,PH*sc);
+      // 門牌「魔幻森林房」＋「手術中」燈
+      const sy=oy+(dy-19)*sc, sx=W/2;
+      c2.textAlign='center'; c2.textBaseline='middle';
+      c2.font=`900 ${Math.round(sc*7.5)}px "Noto Sans TC",sans-serif`;
+      const tw=c2.measureText('🌲 魔幻森林房 🌲').width+sc*12;
+      c2.fillStyle='rgba(16,40,30,.94)'; c2.fillRect(sx-tw/2,sy-sc*6.5,tw,sc*13); c2.strokeStyle='#c9a55a'; c2.lineWidth=sc; c2.strokeRect(sx-tw/2,sy-sc*6.5,tw,sc*13);
+      c2.fillStyle='#f3cf6b'; c2.fillText('🌲 魔幻森林房 🌲',sx,sy+sc*.5);
+      if(tt>.75 && !lit){ lit=true; beep(880,.12,.05,'square'); setTimeout(()=>beep(660,.16,.05,'square'),150); }
+      const bx=sx+tw/2+sc*16, by=sy;
+      c2.font=`900 ${Math.round(sc*5)}px "Noto Sans TC",sans-serif`;
+      const bw=c2.measureText('手術中').width+sc*8, blink=lit?(.75+.25*Math.sin(tt*8)):0;
+      c2.fillStyle=lit?`rgba(255,${50+30*blink},${60+20*blink},1)`:'#3a1a1e'; c2.fillRect(bx-bw/2,by-sc*5,bw,sc*10);
+      if(lit){ c2.shadowColor='#ff4d5e'; c2.shadowBlur=sc*8; }
+      c2.fillStyle=lit?'#fff':'#6a3a3e'; c2.fillText('手術中',bx,by+sc*.3); c2.shadowBlur=0;
+      if(!opened && tt>1.45){ opened=true; hiss(1.2,.09); beep(98,.7,.035,'sawtooth'); chime([523,659,784,1046,1318],.12); }
+      // 白光轉場
+      const flash=cl((tt-3.35)/.55);
+      if(flash>0){ c2.fillStyle=`rgba(240,255,248,${flash})`; c2.fillRect(0,0,W,Hh); }
+      if(tt<END) requestAnimationFrame(frame); else res();
+    })(t0);
+  });
+}
 function doorFxFadeOut(){
   const cvd=$('doorFx'); cvd.style.opacity='0';
   return wait(650).then(()=>{ cvd.classList.remove('on'); });
 }
-function bigBang(){
+function bigBang(who='aunt',label='▶ 開始投票'){
   return new Promise(res=>{
-    bubble('aunt','!',99999);
+    $('actGo').textContent=label;
+    bubble(who,'!',99999);
     const b=$('bang'); b.classList.add('on'); beep(1318,.1,.07); setTimeout(()=>beep(1568,.16,.07),140); setTimeout(()=>beep(2093,.2,.05),300);
     setTimeout(()=>{ b.classList.add('small'); $('actBar').classList.add('on'); },1800);
-    const go=()=>{ $('actBar').classList.remove('on'); b.classList.remove('on','small'); bubbles=bubbles.filter(x=>x.who!=='aunt'); document.removeEventListener('keydown',kd); res(); };
+    const go=()=>{ $('actBar').classList.remove('on'); b.classList.remove('on','small'); bubbles=bubbles.filter(x=>x.who!==who); document.removeEventListener('keydown',kd); res(); };
     const kd=e=>{ if((e.key==='Enter'||e.key===' ') && $('actBar').classList.contains('on')){ e.preventDefault(); go(); } };
     document.addEventListener('keydown',kd);
     $('actGo').onclick=go;
@@ -1041,6 +1413,8 @@ function waitBtn(label){
     setTimeout(()=>document.addEventListener('keydown',kd),300); b.onclick=go;
   });
 }
+// 排練用：自由走動時按 Shift + 2 直接跳到第二場（恢復室）
+document.addEventListener('keydown',e=>{ if(e.code==='Digit2' && e.shiftKey && mode==='walk'){ e.preventDefault(); run(async()=>{ buildMaps(); STAGE=2; doorOpen=1; await goPacu(); }); } });
 // 試看效果：自由走動時按 Shift + P
 document.addEventListener('keydown',e=>{ if(e.key==='P' && e.shiftKey && mode==='walk'){ run(()=>photoScene('photoA.jpg','photoB.jpg')); } });
 
@@ -1051,7 +1425,7 @@ function recTick(dt){
   if(!REC.on) return;
   REC.t+=dt; REC.acc+=dt;
   if(REC.acc<1/30) return; REC.acc=0;
-  REC.hist.push({t:REC.t,map:M?M.id:null,r:P.r,c:P.c,fr:P.fr,fc:P.fc,pt:P.t,dir:P.dir,mv:P.moving,walk:P.walk,v:VIT.on?{...VIT.v}:null});
+  REC.hist.push({t:REC.t,map:M?M.id:null,r:P.r,c:P.c,fr:P.fr,fc:P.fc,pt:P.t,dir:P.dir,mv:P.moving,walk:P.walk,v:VIT.on?{...VIT.v}:null,cart:{...CART},orp:OR_PATIENT});
 }
 function fakeClock(frac){ // 02:13 → 07:20
   const m0=2*60+13, m1=7*60+20, m=Math.round(m0+(m1-m0)*Math.max(0,Math.min(1,frac)));
@@ -1101,6 +1475,7 @@ function rewind(seconds){
       const idx=Math.round((1-e)*(H.length-1)), s=H[idx];
       if(s.map && (!M || M.id!==s.map)){ M=MAPS[s.map]; grid=M.G; NPCS=M.npcs; }
       P.r=s.r; P.c=s.c; P.fr=s.fr; P.fc=s.fc; P.t=s.pt; P.dir=s.dir; P.moving=s.mv; P.walk=s.walk;
+      if(s.cart) Object.assign(CART,s.cart); OR_PATIENT=!!s.orp; XFER=null;
       if(s.v){ if(!VIT.on){ VIT.on=true; document.body.classList.add('vitals'); $('vitals').classList.add('on'); } VIT.drift={}; VIT.target=null; Object.assign(VIT.v,s.v); }
       else if(VIT.on) vitalsHide();
       // 倒著閃過剛剛的對話
@@ -1116,6 +1491,7 @@ function rewind(seconds){
       // 落地
       $('wrap').style.transform=''; $('dlg').classList.remove('on'); vitalsHide();
       rewindSoundStop();
+      resetCart(); OR_PATIENT=false; STAGE=1;
       loadMap('outside',10,10,'up');
       $('vhs').classList.add('flash');
       setTimeout(()=>{ $('vhs').classList.remove('on','flash'); document.body.classList.remove('rewinding'); mode='busy'; res(); },700);
@@ -1197,7 +1573,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__game={P,vote,walkTo,okPressed,get mode(){return mode;},get map(){return M&&M.id;},get door(){return doorOpen;}};
+window.__game={P,vote,walkTo,okPressed,get mode(){return mode;},get map(){return M&&M.id;},get door(){return doorOpen;},get cart(){return CART;},get stage(){return STAGE;}};
 </script>
 </body>
 </html>
