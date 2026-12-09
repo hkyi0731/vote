@@ -124,7 +124,8 @@ body.voting #qrCorner{display:none}
 #alarmFx{position:fixed;inset:40px 0 0 0;pointer-events:none;z-index:9;display:none}
 #alarmFx.on{display:block;animation:afx 1s infinite}
 #alarmFx.crit{animation:afx .45s infinite}
-@keyframes afx{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,20,40,0)}50%{box-shadow:inset 0 0 160px 40px rgba(255,20,40,.75)}}
+#alarmFx.crit{animation:afx .35s infinite}
+@keyframes afx{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,20,40,0);background:rgba(255,0,20,0)}50%{box-shadow:inset 0 0 260px 80px rgba(255,20,40,.9);background:rgba(255,0,20,.22)}}
 #vitals.alarm{animation:valarm .8s infinite}
 @keyframes valarm{50%{border-color:#ff4d5e;box-shadow:0 0 26px rgba(255,77,94,.7)}}
 #vitals .vh{font-family:"Noto Sans TC",sans-serif;font-size:12px;color:#8a99a8;display:flex;justify-content:space-between;font-weight:700}
@@ -140,6 +141,19 @@ body.voting #qrCorner{display:none}
 .vent b.chg{color:#3ef08a}
 body.vitals .ov{justify-content:flex-start}
 body.vitals .ov .card{width:calc(100% - clamp(190px,21vw,310px))}
+body.sev #vitals{width:clamp(320px,36vw,600px);padding:8px 14px 12px;border-width:4px}
+body.sev #vitals .vh{font-size:clamp(14px,1.5vw,22px)}
+body.sev #vitals .vh #vAlarm{font-size:clamp(18px,2vw,30px);animation:blink .5s steps(1) infinite}
+body.sev #vitals canvas{height:clamp(70px,10vh,120px)}
+body.sev .vn i{font-size:clamp(12px,1.2vw,18px)}
+body.sev .vn b{font-size:clamp(40px,5.2vw,92px)}
+body.sev .vn.bp b{font-size:clamp(30px,3.8vw,66px)}
+body.sev .ov .card{width:calc(100% - clamp(330px,37vw,615px))}
+#alarmTxt{position:fixed;left:0;right:clamp(330px,37vw,615px);bottom:110px;text-align:center;z-index:11;pointer-events:none;display:none;
+  font-size:clamp(30px,4.5vw,72px);font-weight:900;color:#fff;text-shadow:0 0 18px #ff1e3c,0 0 40px #ff1e3c;animation:blink .5s steps(1) infinite}
+#alarmTxt.on{display:block}
+body.shake #wrap{animation:shk .12s infinite}
+@keyframes shk{25%{transform:translate(-4px,2px)}50%{transform:translate(3px,-3px)}75%{transform:translate(-2px,-2px)}}
 #vhs{position:fixed;inset:40px 0 0 0;z-index:18;pointer-events:none;display:none;overflow:hidden}
 #vhs.on{display:block}
 #vhs .scan{position:absolute;inset:0;background:repeating-linear-gradient(rgba(0,0,0,.22) 0 2px,transparent 2px 4px);mix-blend-mode:multiply}
@@ -200,7 +214,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 <canvas id="doorFx"></canvas>
 <div id="photoOv"><div id="photoBox"></div><div id="photoBar"><button class="gbtn" id="photoBtn">⚡ 變成 B</button></div></div>
 <div id="bang"><div class="bb">!</div></div>
-<div id="alarmFx"></div>
+<div id="alarmFx"></div><div id="alarmTxt">🚨 病人危急 🚨</div>
 <div id="actBar"><button class="gbtn" id="actGo">▶ 開始投票</button></div>
 <div id="vhs"><div class="scan"></div><div class="trk"></div><div class="rw">◀◀ REWIND</div><div class="clk" id="vhsClock">AM 07:20</div><div class="play">PLAY ▶</div></div>
 <div id="vitals">
@@ -289,7 +303,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 /* =================== VOTE BACKEND =================== */
 let api=null, backendMode='offline';
 try{
-  const m = await import('./common.js?v=1209b');
+  const m = await import('./common.js?v=1209e');
   api = await m.connect();
   backendMode = api.mode;
 }catch(e){ console.warn('投票系統未連線，改用主持人手動選',e); api=null; }
@@ -322,7 +336,7 @@ $('sndBtn').onclick=()=>{ sound=!sound; $('sndBtn').textContent=sound?'🔊':'�
 $('fsBtn').onclick=()=>{ try{ document.fullscreenElement? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){} };
 
 /* =================== QR =================== */
-const voteUrl = new URL('index.html?v=1209b', location.href).href;
+const voteUrl = new URL('index.html?v=1209e', location.href).href;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent=voteUrl; } }
 function showQR(){ makeQR($('qrBig'),600); $('qrUrl').textContent=voteUrl; $('qrOv').classList.add('on'); }
 $('qrBtn').onclick=showQR; $('qrBtn2').onclick=showQR;
@@ -1292,7 +1306,7 @@ async function parkBed(){
 }
 
 /* ---------- 惡化程度（大螢幕控制，同步到手機） ---------- */
-let MON=null; import('./monitor.js?v=1209b').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
+let MON=null; import('./monitor.js?v=1209e').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
 const SEV={base:0,rate:0,at:performance.now(),k:0};
 function sevNow(){ return Math.min(1.05,Math.max(0,SEV.base+SEV.rate*(performance.now()-SEV.at)/1000)); }
 async function sevSet(rate,s=null,push=true){
@@ -1302,16 +1316,18 @@ async function sevSet(rate,s=null,push=true){
 async function sevAlarm(){
   // 突然惡化：4 秒內衝到 ~0.45，之後慢慢變糟
   if(api && api.isHost()){ try{ await api.setState({status:'alarm',round:'alarm'+Date.now().toString(36)}); }catch(e){} }
-  await sevSet(.11);
-  await wait(4000);
-  await sevSet(.004);
+  await sevSet(.2);                     // 2.5 秒內衝到 ~0.5
+  beep(1175,.25,.12,'square'); siren();
+  await wait(2500);
+  await sevSet(.005);
 }
 async function sevStop(){
   flatTone(false); vitalsHide(); $('alarmFx').className='';
   if(api && api.isHost()){ try{ await api.setState({status:'idle',vit:null}); }catch(e){} }
 }
 function sevShow(){
-  vitalsShow({hr:78,sbp:128,spo2:99,etco2:14}); VIT.sevOn=true;
+  vitalsShow({hr:78,sbp:128,spo2:99,etco2:14}); VIT.sevOn=true; document.body.classList.add('sev');
+  const ce=$('ecg'); ce.width=560; ce.height=120; VIT.x=0; VIT.prev=null;
   $('vCOb').querySelector('i').textContent='RR'; $('vVent').style.display='none';
 }
 function actButton(label){
@@ -1552,10 +1568,10 @@ function bigBang(who='aunt',label='▶ 開始投票'){
 }
 
 /* =================== 照片展示（A → 故障 → B） =================== */
-let FX=null; import('./showfx.js?v=1209b').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
+let FX=null; import('./showfx.js?v=1209e').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
 let photoStage=null;
 // 照片加版本號，避免手機／瀏覽器一直顯示舊照片（換照片後把 PHOTO_V 改掉即可）
-const PHOTO_V='1209b';
+const PHOTO_V='1209e';
 const bustImg=s=>(!s||/[?]|^(data:|blob:)/.test(s))? s : s+'?v='+PHOTO_V;
 async function photoScene(a,b,caption=''){
   if(!FX) return;
@@ -1695,10 +1711,16 @@ document.addEventListener('keydown',e=>{
 const VIT={on:false,v:{hr:80,sbp:120,dbp:70,spo2:99,etco2:36},drift:{},target:null,rate:.2,vent:{mode:'VC',fio2:50,peep:5,vt:450,rr:12},ph:0,x:0,prev:null,lastBeep:0,changed:{}};
 function vitalsShow(init,vt){ Object.assign(VIT.v,init); VIT.v.dbp=VIT.v.sbp*.58; if(vt) Object.assign(VIT.vent,vt); VIT.changed={}; VIT.drift={}; VIT.target=null; VIT.on=true;
   document.body.classList.add('vitals'); $('vitals').classList.add('on'); paintVent(); const c=$('ecg'); c.getContext('2d').clearRect(0,0,c.width,c.height); VIT.x=0; VIT.prev=null; }
-function vitalsHide(){ VIT.on=false; VIT.sevOn=false; flatTone(false); document.body.classList.remove('vitals'); $('vitals').classList.remove('on','alarm'); $('alarmFx').className=''; $('vCOb').querySelector('i').textContent='EtCO₂'; $('vVent').style.display=''; }
+function vitalsHide(){ VIT.on=false; VIT.sevOn=false; flatTone(false); document.body.classList.remove('sev','shake'); $('alarmTxt').classList.remove('on'); { const ce=$('ecg'); if(ce.width!==220){ ce.width=220; ce.height=40; } } document.body.classList.remove('vitals'); $('vitals').classList.remove('on','alarm'); $('alarmFx').className=''; $('vCOb').querySelector('i').textContent='EtCO₂'; $('vVent').style.display=''; }
 let flatOsc=null;
+function siren(){
+  if(!sound) return;
+  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime;
+    o.type='sawtooth'; o.frequency.setValueAtTime(650,t0); o.frequency.linearRampToValueAtTime(1300,t0+.45); o.frequency.linearRampToValueAtTime(650,t0+.9);
+    g.gain.setValueAtTime(.05,t0); g.gain.linearRampToValueAtTime(.0001,t0+.95); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+1); }catch(e){}
+}
 function flatTone(on){
-  if(on && sound && !flatOsc){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(),g=actx.createGain(); o.type='square'; o.frequency.value=880; g.gain.value=.04; o.connect(g); g.connect(actx.destination); o.start(); flatOsc={o}; }catch(e){} }
+  if(on && sound && !flatOsc){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(),g=actx.createGain(); o.type='square'; o.frequency.value=880; g.gain.value=.08; o.connect(g); g.connect(actx.destination); o.start(); flatOsc={o}; }catch(e){} }
   if((!on||!sound) && flatOsc){ try{ flatOsc.o.stop(); }catch(e){} flatOsc=null; }
 }
 function vitalsDrift(d){ VIT.drift=d; VIT.target=null; }
@@ -1711,19 +1733,23 @@ function paintVent(){
 function ecgVal(p){ const gs=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s)); return .12*gs(p,.12,.025)-.12*gs(p,.2,.008)+gs(p,.22,.01)-.25*gs(p,.245,.01)+.25*gs(p,.45,.045); }
 function sevTick(){
   const s=sevNow(), x=MON.sevToVitals(s,t), as=x.rhythm==='asys';
-  Object.assign(VIT.v,{hr:x.hr,sbp:x.sbp,dbp:x.dbp,spo2:x.spo2??0}); VIT.rh=x.rhythm;
-  $('vHR').textContent=as?'0':Math.round(x.hr); $('vSp').textContent=x.spo2==null?'--':Math.round(x.spo2);
-  $('vBP').textContent=as?'--/--':`${Math.round(x.sbp)}/${Math.round(x.dbp)}`; $('vCO').textContent=Math.round(x.rr);
-  $('vHRb').classList.toggle('bad',x.hr>110||x.hr<50); $('vSpb').classList.toggle('bad',x.spo2==null||x.spo2<92);
-  $('vBPb').classList.toggle('bad',as||x.sbp<90); $('vCOb').classList.toggle('bad',x.rr>24||x.rr<8);
+  Object.assign(VIT.v,{hr:x.hr??0,sbp:x.sbp??0,dbp:x.dbp??0,spo2:x.spo2??0}); VIT.rh=x.rhythm; VIT.s=s;
+  $('vHR').textContent=as?'0':x.hr==null?'---':Math.round(x.hr); $('vSp').textContent=x.spo2==null?'--':Math.round(x.spo2);
+  $('vBP').textContent=x.sbp==null||as?'--/--':`${Math.round(x.sbp)}/${Math.round(x.dbp)}`; $('vCO').textContent=Math.round(x.rr);
+  $('vHRb').classList.toggle('bad',x.hr==null||x.hr>110||x.hr<50); $('vSpb').classList.toggle('bad',x.spo2==null||x.spo2<92);
+  $('vBPb').classList.toggle('bad',x.sbp==null||x.sbp<90); $('vCOb').classList.toggle('bad',x.rr>24||x.rr<8);
   $('vitals').classList.toggle('alarm',x.level>=1);
-  $('vAlarm').textContent= as?'🚨 ASYSTOLE': x.rhythm==='vt'?'🚨 V-TACH': x.level>=2?'🚨 危急': x.level>=1?'⚠️ 警報':'';
-  $('alarmFx').className= x.level>=3?'on crit': x.level>=2?'on':'';
+  $('vAlarm').textContent= as?'🚨 ASYSTOLE': x.rhythm==='vf'?'🚨 V-FIB': x.level>=2?'🚨 危急': x.level>=1?'⚠️ 警報':'';
+  $('alarmFx').className= x.level>=3?'on crit': x.level>=1?'on':'';
+  $('alarmTxt').textContent= as?'🚨 ASYSTOLE 🚨': x.rhythm==='vf'?'🚨 V-FIB 🚨':'🚨 病人危急 🚨';
+  $('alarmTxt').classList.toggle('on',x.level>=2);
+  document.body.classList.toggle('shake',x.level>=3 && !as);
   const now=performance.now()/1000;
   if(as) flatTone(true);
   else { flatTone(false);
-    if(x.level>=2 && now-VIT.lastBeep>2.4){ VIT.lastBeep=now; [0,180,360,800,980].forEach(w=>setTimeout(()=>beep(988,.13,.05,'square'),w)); }
-    else if(x.level===1 && now-VIT.lastBeep>4){ VIT.lastBeep=now; [0,220,440].forEach(w=>setTimeout(()=>beep(698,.15,.045,'square'),w)); }
+    if(x.level>=3 && now-VIT.lastBeep>1.1){ VIT.lastBeep=now; siren(); [0,140,280].forEach(w=>setTimeout(()=>beep(1175,.11,.1,'square'),w)); }
+    else if(x.level>=2 && now-VIT.lastBeep>1.7){ VIT.lastBeep=now; [0,170,340,700,870].forEach(w=>setTimeout(()=>beep(988,.13,.1,'square'),w)); }
+    else if(x.level===1 && now-VIT.lastBeep>2.6){ VIT.lastBeep=now; [0,220,440].forEach(w=>setTimeout(()=>beep(784,.15,.08,'square'),w)); }
   }
 }
 function vitalsTick(dt){
@@ -1749,8 +1775,8 @@ function vitalsTick(dt){
   const c=$('ecg'), g2=c.getContext('2d'), W=c.width, H=c.height, sub=3;
   for(let i=0;i<sub;i++){
     const d=dt/sub, pph=VIT.ph; VIT.ph=(VIT.ph+d*Math.max(0,v.hr)/60)%1;
-    const sv=VIT.sevOn&&MON, ev= sv ? MON.ecgVal(VIT.ph,VIT.rh)+(VIT.rh==='asys'?(Math.random()-.5)*.03:0) : ecgVal(VIT.ph);
-    if(sv && VIT.rh!=='asys' && pph<.22 && VIT.ph>=.22) beep(300+(v.spo2||60)*5,.06,.025,'sine');
+    const sv=VIT.sevOn&&MON; VIT.et=(VIT.et||0)+d; const ev= sv ? MON.ecgVal(VIT.ph,VIT.rh,VIT.et,VIT.s)+(VIT.rh==='asys'?(Math.random()-.5)*.03:0) : ecgVal(VIT.ph);
+    if(sv && VIT.rh==='sinus' && pph<.22 && VIT.ph>=.22) beep(300+(v.spo2||60)*5,.07,.05,'sine');
     const y=H*.8-ev*H*.65, nx=VIT.x+110*d;
     g2.clearRect(VIT.x+1,0,10,H);
     if(nx>W){ VIT.x=0; VIT.prev=null; continue; }

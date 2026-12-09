@@ -59,20 +59,33 @@ footer{text-align:center;font-size:12px;color:#5d6d7d;padding-bottom:10px}
 @keyframes malarm{50%{border-color:#ff2d45;box-shadow:0 0 26px rgba(255,45,69,.8)}}
 #mon .mh{display:flex;justify-content:space-between;font-family:"Noto Sans TC",sans-serif;font-size:13px;color:#8a99a8;font-weight:700}
 #mon .mh b{color:#ff6b78}
-#mon canvas{display:block;width:100%;height:58px}
-#mon #mPl{height:34px}
+#mon canvas{display:block;width:100%;height:84px}
+#mon #mPl{height:40px}
 #mon .mg{display:grid;grid-template-columns:1fr 1fr 1.3fr .9fr;gap:4px;margin-top:2px}
 #mon .mg div{line-height:1}
 #mon .mg i{display:block;font-style:normal;font-size:11px;opacity:.85;font-family:"Noto Sans TC",sans-serif;margin-bottom:2px}
-#mon .mg b{font-size:30px;font-weight:800}
+#mon .mg b{font-size:48px;font-weight:800}
 #mon .mg .bad b{animation:mblink .6s steps(1) infinite}
 @keyframes mblink{50%{opacity:.25}}
 .mhr{color:#3ef08a}.msp{color:#3fd6f2}.mbp{color:#fff}.mrr{color:#ffd23f}
-#mon .mg .mbp b{font-size:24px}
+#mon .mg .mbp b{font-size:32px}
+#mon .mg{grid-template-columns:1fr 1fr;gap:2px 10px}
+body.has-vit .opts{min-height:190px}
+body.has-vit header{padding-top:6px;padding-bottom:4px}
+body.has-vit .q .title{font-size:18px}
+body.st-alarm #mon .mg b{font-size:64px}
+body.st-alarm #mon .mg .mbp b{font-size:44px}
+body.st-alarm #mon canvas{height:120px}
+body.st-alarm #mon #mPl{height:56px}
+#mon .mh{font-size:15px}
+#mon .mh b{font-size:18px;animation:mblink .5s steps(1) infinite}
+#mon.crit{animation:malarm .3s infinite,mshake .12s infinite}
+@keyframes mshake{25%{transform:translate(-3px,1px)}50%{transform:translate(2px,-2px)}75%{transform:translate(-1px,-2px)}}
 #alarmFlash{position:fixed;inset:0;pointer-events:none;z-index:40;display:none}
 #alarmFlash.on{display:block;animation:aflash 1s infinite}
 #alarmFlash.crit{animation:aflash .45s infinite}
-@keyframes aflash{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,20,40,0);background:rgba(255,0,30,0)}50%{box-shadow:inset 0 0 90px 30px rgba(255,20,40,.85);background:rgba(255,0,30,.18)}}
+#alarmFlash.crit{animation:aflash .3s infinite}
+@keyframes aflash{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,20,40,0);background:rgba(255,0,30,0)}50%{box-shadow:inset 0 0 130px 50px rgba(255,20,40,.95);background:rgba(255,0,30,.32)}}
 .alarmbig{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
 .alarmbig .ic{font-size:76px;animation:shake .35s infinite}
 @keyframes shake{25%{transform:rotate(-10deg) scale(1.08)}75%{transform:rotate(10deg) scale(1.08)}}
@@ -97,14 +110,14 @@ footer{text-align:center;font-size:12px;color:#5d6d7d;padding-bottom:10px}
   <div class="wait"><div class="big">⏳</div><b>連線中…</b></div>
 </main>
 <div id="showWrap"><div id="showBox"></div><div id="showCap"></div></div>
-<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1209b</span></footer>
+<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1209e</span></footer>
 
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
-import { connect, IS_DEMO } from './common.js?v=1209b';
-import { createStage, showImage, glitchTo } from './showfx.js?v=1209b';
-import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1209b';
+import { connect, IS_DEMO } from './common.js?v=1209e';
+import { createStage, showImage, glitchTo } from './showfx.js?v=1209e';
+import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1209e';
 
 /* ---------- 音效（手機）：第一次點畫面就解鎖 ---------- */
 let AC=null, sndOn=false, flatOsc=null;
@@ -128,8 +141,14 @@ function tone(f,d=.12,v=.07,type='square',when=0){
   try{ const o=AC.createOscillator(), g=AC.createGain(), t0=AC.currentTime+when; o.type=type; o.frequency.value=f;
     g.gain.setValueAtTime(v,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+d); o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+d+.02); }catch(e){}
 }
+function siren(){
+  if(!sndOn||!AC) return;
+  try{ const o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime; o.type='sawtooth';
+    o.frequency.setValueAtTime(650,t0); o.frequency.linearRampToValueAtTime(1300,t0+.45); o.frequency.linearRampToValueAtTime(650,t0+.9);
+    g.gain.setValueAtTime(.07,t0); g.gain.linearRampToValueAtTime(.0001,t0+.95); o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+1); }catch(e){}
+}
 function flat(on){
-  if(on && sndOn && AC && !flatOsc){ try{ const o=AC.createOscillator(), g=AC.createGain(); o.type='square'; o.frequency.value=880; g.gain.value=.045; o.connect(g); g.connect(AC.destination); o.start(); flatOsc={o,g}; }catch(e){} }
+  if(on && sndOn && AC && !flatOsc){ try{ const o=AC.createOscillator(), g=AC.createGain(); o.type='square'; o.frequency.value=880; g.gain.value=.09; o.connect(g); g.connect(AC.destination); o.start(); flatOsc={o,g}; }catch(e){} }
   if(!on && flatOsc){ try{ flatOsc.o.stop(); }catch(e){} flatOsc=null; }
 }
 
@@ -142,6 +161,7 @@ function sizeMon(){ const dp=window.devicePixelRatio||1; for(const c of [cE,cP])
 window.addEventListener('resize',sizeMon);
 function setMon(st){
   const v=st.vit && st.status!=='show' ? st.vit : null;
+  document.body.classList.toggle('has-vit',!!v);
   if(!v){ if(monOn){ monOn=false; mon.classList.remove('on','alarm','crit'); flash.className=''; flat(false); } vitK=null; return; }
   if(v.k!==vitK){ vitK=v.k; sev.set(v); }
   if(!monOn){ monOn=true; mon.classList.add('on'); requestAnimationFrame(()=>{ sizeMon(); }); }
@@ -154,32 +174,33 @@ function monLoop(now){
     // 數字（每 0.25 秒更新）
     if(now-MS.lastNum>250){ MS.lastNum=now;
       const as=x.rhythm==='asys';
-      document.getElementById('mHR').textContent=as?'0':Math.round(x.hr);
+      document.getElementById('mHR').textContent=as?'0':x.hr==null?'---':Math.round(x.hr);
       document.getElementById('mSp').textContent=x.spo2==null?'--':Math.round(x.spo2);
-      document.getElementById('mBP').textContent=as?'--/--':`${Math.round(x.sbp)}/${Math.round(x.dbp)}`;
+      document.getElementById('mBP').textContent=(as||x.sbp==null)?'--/--':`${Math.round(x.sbp)}/${Math.round(x.dbp)}`;
       document.getElementById('mRR').textContent=Math.round(x.rr);
-      document.getElementById('mHRb').classList.toggle('bad',x.hr>110||x.hr<50);
+      document.getElementById('mHRb').classList.toggle('bad',x.hr==null||x.hr>110||x.hr<50);
       document.getElementById('mSpb').classList.toggle('bad',x.spo2==null||x.spo2<92);
-      document.getElementById('mBPb').classList.toggle('bad',as||x.sbp<90);
+      document.getElementById('mBPb').classList.toggle('bad',as||x.sbp==null||x.sbp<90);
       document.getElementById('mRRb').classList.toggle('bad',x.rr>24||x.rr<8);
-      document.getElementById('mAl').textContent= as?'🚨 ASYSTOLE': x.rhythm==='vt'?'🚨 V-TACH': x.level>=2?'🚨 危急': x.level>=1?'⚠️ 警報':'';
+      document.getElementById('mAl').textContent= as?'🚨 ASYSTOLE': x.rhythm==='vf'?'🚨 V-FIB': x.level>=2?'🚨 危急': x.level>=1?'⚠️ 警報':'';
       mon.classList.toggle('alarm',x.level>=1&&x.level<3); mon.classList.toggle('crit',x.level>=3);
-      flash.className = x.level>=3?'on crit': x.level>=2?'on':'';
+      flash.className = x.level>=3?'on crit': x.level>=1?'on':'';
     }
     // 警報聲
     const ts=now/1000;
     if(x.rhythm==='asys'){ flat(true); }
     else { flat(false);
-      if(x.level>=2 && ts-MS.lastAl>2.4){ MS.lastAl=ts; [0,.18,.36,.8,.98].forEach(w=>tone(988,.13,.07,'square',w)); if(navigator.vibrate) navigator.vibrate([200,80,200,80,200]); }
-      else if(x.level===1 && ts-MS.lastAl>4){ MS.lastAl=ts; [0,.22,.44].forEach(w=>tone(698,.15,.06,'square',w)); if(navigator.vibrate) navigator.vibrate([150,100,150]); }
+      if(x.level>=3 && ts-MS.lastAl>1.1){ MS.lastAl=ts; siren(); [0,.14,.28].forEach(w=>tone(1175,.11,.14,'square',w)); if(navigator.vibrate) navigator.vibrate([400,100,400]); }
+      else if(x.level>=2 && ts-MS.lastAl>1.7){ MS.lastAl=ts; [0,.17,.34,.7,.87].forEach(w=>tone(988,.13,.14,'square',w)); if(navigator.vibrate) navigator.vibrate([250,80,250,80,250]); }
+      else if(x.level===1 && ts-MS.lastAl>2.6){ MS.lastAl=ts; [0,.22,.44].forEach(w=>tone(784,.15,.1,'square',w)); if(navigator.vibrate) navigator.vibrate([150,100,150]); }
     }
     // 波形
     const gE=cE.getContext('2d'), gP=cP.getContext('2d'), W=cE.width, HE=cE.height, HP=cP.height, sub=3;
     for(let i=0;i<sub;i++){
-      const d=dt/sub, prevPh=MS.ph; MS.ph=(MS.ph+d*Math.max(0,x.hr)/60)%1; MS.pp=(MS.pp+d*Math.max(0,x.hr)/60)%1;
-      if(x.rhythm!=='asys' && prevPh<.22 && MS.ph>=.22) tone(300+(x.spo2||60)*5,.06,.035,'sine');
-      const e=ecgVal(MS.ph,x.rhythm)+(x.rhythm==='asys'?(Math.random()-.5)*.03:0);
-      const ye=HE*.78-e*HE*.62, pa=x.rhythm==='asys'?0:Math.max(.15,1-s*.8), yp=HP*.9-plethVal(MS.pp)*HP*.75*pa;
+      const d=dt/sub, prevPh=MS.ph, hr=x.hr||0; MS.et=(MS.et||0)+d; MS.ph=(MS.ph+d*hr/60)%1; MS.pp=(MS.pp+d*hr/60)%1;
+      if(x.rhythm==='sinus' && prevPh<.22 && MS.ph>=.22) tone(300+(x.spo2||60)*5,.07,.07,'sine');
+      const e=ecgVal(MS.ph,x.rhythm,MS.et,s)+(x.rhythm==='asys'?(Math.random()-.5)*.03:0);
+      const ye=HE*.78-e*HE*.62, pa=(x.rhythm==='asys'||x.rhythm==='vf')?0:Math.max(.15,1-s*.8), yp=HP*.9-plethVal(MS.pp)*HP*.75*pa;
       const nx=MS.x+95*dp*d;
       gE.clearRect(MS.x+1,0,12*dp,HE); gP.clearRect(MS.x+1,0,12*dp,HP);
       if(nx>W){ MS.x=0; MS.pe=MS.pq=null; continue; }
@@ -216,6 +237,7 @@ function render(){
   handleShow(state);
   setMon(state);
   const st=state;
+  document.body.classList.toggle('st-alarm',st.status==='alarm');
   const key=[st.status,st.round,st.result,st.tie,(st.options||[]).join('|')].join('#');
   if(key===viewKey) return;          // 只有生命徵象更新：不要重畫投票按鈕
   viewKey=key;
@@ -276,7 +298,7 @@ async function onPick(e){
   try{
     api = await connect();
     conn.textContent = IS_DEMO ? '🧪 Demo 模式（只限同一台電腦）' : '🟢 已連線';
-    api.onState(st=>{ state=st||{status:'idle'}; render(); }, ()=>{ conn.textContent='⚠️ 連線有問題，請重新整理頁面'; });
+    api.onState(st=>{ state=st||{status:'idle'}; conn.textContent = IS_DEMO ? '🧪 Demo 模式（只限同一台電腦）' : '🟢 已連線'; render(); }, ()=>{ conn.textContent='⚠️ 連線中斷，自動重新連線中…'; }, {resilient:true});
   }catch(e){
     console.error(e); conn.textContent='⚠️ 連不上投票系統，請重新整理頁面';
   }
