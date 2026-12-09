@@ -79,6 +79,26 @@ button{font-family:inherit;cursor:pointer}
 .opt.correct::after{content:"✔ 正解";position:absolute;right:10px;top:6px;z-index:2;background:#fff;color:#0a7a3a;font-weight:900;border-radius:6px;padding:2px 8px;font-size:14px}
 .vote .foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;color:#b9c4dd;font-size:clamp(13px,1.4vw,18px)}
 .vote .total{font-weight:900;color:#fff}
+.opt .lb .gen{font-size:.72em;color:#9dffc8;font-family:"JetBrains Mono","Noto Sans TC",monospace;margin-top:2px}
+.ex{width:min(1100px,100%)}
+.ex h2{font-size:clamp(24px,3.4vw,44px);font-weight:900;color:var(--gold2);margin-bottom:14px}
+.exrow{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:12px;background:#0a1124;border:2px solid #2b3658;margin-bottom:10px;opacity:0;transform:translateY(10px);transition:opacity .45s,transform .45s}
+.exrow.on{opacity:1;transform:none}
+.exrow .n{font-size:clamp(26px,3.4vw,46px);font-weight:900;width:1.3em;text-align:center;border-radius:8px}
+.exrow .br{font-size:clamp(16px,2vw,28px);font-weight:900;min-width:7.5em}
+.exrow .ar{font-size:clamp(18px,2.2vw,30px);color:#8a99a8}
+.exrow .gn{flex:1}
+.exrow .gn b{display:block;font-size:clamp(20px,2.6vw,38px);font-family:"JetBrains Mono","Noto Sans TC",monospace;color:#fff}
+.exrow .gn i{font-style:normal;font-size:clamp(13px,1.5vw,20px);color:#b9c4dd}
+.exrow .tag{font-weight:900;border-radius:8px;padding:4px 10px;font-size:clamp(13px,1.5vw,20px);white-space:nowrap}
+.exrow.ok{border-color:#3ef08a;box-shadow:0 0 24px rgba(62,240,138,.35)}
+.exrow.ok .tag{background:#3ef08a;color:#063}
+.exrow.bad{border-color:#ff4d5e;box-shadow:0 0 24px rgba(255,77,94,.35)}
+.exrow.bad .tag{background:#ff4d5e;color:#fff}
+.warnbox{text-align:center;padding:20px 10px}
+.warnbox .ic{font-size:clamp(60px,10vw,130px);animation:bangShake .5s ease-in-out 3}
+.warnbox p{font-size:clamp(22px,3.2vw,44px);font-weight:900;line-height:1.5;color:#fff;margin-top:10px}
+.warnbox p em{font-style:normal;color:#ffd23f}
 .reveal{margin-top:12px;font-size:clamp(20px,2.6vw,36px);font-weight:900;color:#3ef08a;min-height:1.4em}
 
 /* d-pad */
@@ -101,6 +121,10 @@ body.voting #qrCorner{display:none}
 #qrCorner img,#qrCorner canvas{width:100%!important;height:auto!important;display:block;margin-bottom:3px}
 #vitals{position:fixed;top:50px;right:10px;z-index:15;width:clamp(175px,19vw,290px);background:#000;border:3px solid #263241;border-radius:10px;padding:6px 9px;display:none;font-family:"JetBrains Mono",monospace;box-shadow:0 6px 20px rgba(0,0,0,.6)}
 #vitals.on{display:block}
+#alarmFx{position:fixed;inset:40px 0 0 0;pointer-events:none;z-index:9;display:none}
+#alarmFx.on{display:block;animation:afx 1s infinite}
+#alarmFx.crit{animation:afx .45s infinite}
+@keyframes afx{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,20,40,0)}50%{box-shadow:inset 0 0 160px 40px rgba(255,20,40,.75)}}
 #vitals.alarm{animation:valarm .8s infinite}
 @keyframes valarm{50%{border-color:#ff4d5e;box-shadow:0 0 26px rgba(255,77,94,.7)}}
 #vitals .vh{font-family:"Noto Sans TC",sans-serif;font-size:12px;color:#8a99a8;display:flex;justify-content:space-between;font-weight:700}
@@ -176,6 +200,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 <canvas id="doorFx"></canvas>
 <div id="photoOv"><div id="photoBox"></div><div id="photoBar"><button class="gbtn" id="photoBtn">⚡ 變成 B</button></div></div>
 <div id="bang"><div class="bb">!</div></div>
+<div id="alarmFx"></div>
 <div id="actBar"><button class="gbtn" id="actGo">▶ 開始投票</button></div>
 <div id="vhs"><div class="scan"></div><div class="trk"></div><div class="rw">◀◀ REWIND</div><div class="clk" id="vhsClock">AM 07:20</div><div class="play">PLAY ▶</div></div>
 <div id="vitals">
@@ -244,6 +269,11 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 </div>
 <div id="qrCorner" title="點一下收起來"><div id="qrSmall"></div>📱 掃碼投票</div>
 
+<!-- 答案詳解 -->
+<div class="ov" id="exOv"><div class="card ex">
+  <div id="exBody"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="gbtn" id="exGo" style="display:none">▶ 繼續</button></div>
+</div></div>
 <!-- end -->
 <div class="ov" id="endOv"><div class="card" style="text-align:center">
   <h2 id="endT">🎉 試玩版結束</h2>
@@ -259,7 +289,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 /* =================== VOTE BACKEND =================== */
 let api=null, backendMode='offline';
 try{
-  const m = await import('./common.js?v=1201d');
+  const m = await import('./common.js?v=1209b');
   api = await m.connect();
   backendMode = api.mode;
 }catch(e){ console.warn('投票系統未連線，改用主持人手動選',e); api=null; }
@@ -292,7 +322,7 @@ $('sndBtn').onclick=()=>{ sound=!sound; $('sndBtn').textContent=sound?'🔊':'�
 $('fsBtn').onclick=()=>{ try{ document.fullscreenElement? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){} };
 
 /* =================== QR =================== */
-const voteUrl = new URL('index.html?v=1201d', location.href).href;
+const voteUrl = new URL('index.html?v=1209b', location.href).href;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent=voteUrl; } }
 function showQR(){ makeQR($('qrBig'),600); $('qrUrl').textContent=voteUrl; $('qrOv').classList.add('on'); }
 $('qrBtn').onclick=showQR; $('qrBtn2').onclick=showQR;
@@ -368,7 +398,7 @@ function buildMaps(){
     G[2][3]='R'; G[2][4]='R'; G[2][8]='R'; G[2][9]='R'; G[2][14]='Q'; G[2][15]='Q';
     G[8][6]='L'; G[8][12]='L'; G[8][17]='P'; G[3][18]='P';
     MAPS.corr={id:'corr',G,floor:'k',dark:.12,flies:14,npcs:[],trigs:[],
-      cartExit:(ch)=> ch==='Q' ? enterOR : null,
+      cartExit:(ch,r)=> STAGE>=3 ? (ch==='X' ? ()=>toPacuBack(r) : null) : (ch==='Q' ? enterOR : null),
       labels:[{t:'第 1 房',r:1.2,c:4,size:5.5},{t:'第 2 房',r:1.2,c:9,size:5.5},{t:'🌲 魔幻森林房 🌲',r:1.05,c:15,size:7}]};
   }
   { // 魔幻森林房（手術室）
@@ -380,7 +410,8 @@ function buildMaps(){
     [[3,2],[9,3],[3,17],[9,16],[6,2],[6,17]].forEach(([r,c])=>G[r][c]='M');
     MAPS.or={id:'or',G,floor:'z',dark:.06,flies:24,
       npcs:[{id:'surgeon',r:5,c:8,dir:'right',look:'surgeon'},{id:'scrub',r:6,c:14,dir:'left',look:'scrub'}],
-      trigs:[], labels:[{t:'🌲 魔幻森林房 🌲',r:0.5,c:10,size:7}]};
+      trigs:[], cartExit:(ch)=> (ch==='e' && STAGE>=3) ? toCorridorBack : null,
+      labels:[{t:'🌲 魔幻森林房 🌲',r:0.5,c:10,size:7}]};
   }
 }
 /* ---------- 病床（可以推） ---------- */
@@ -388,7 +419,7 @@ let STAGE=1, OR_PATIENT=false, XFER=null;
 const OPP={up:'down',down:'up',left:'right',right:'left'};
 const STEPC=.26;   // 推床時走比較慢
 const CART={map:null,r:0,c:0,fr:0,fc:0,t:1,dir:'up',pdir:'up',on:false,patient:true,turning:false};
-function resetCart(){ Object.assign(CART,{map:'pacu',r:2,c:11,fr:2,fc:11,t:1,dir:'up',pdir:'up',on:false,patient:true,turning:false}); }
+function resetCart(){ Object.assign(CART,{map:'pacu',r:2,c:11,fr:2,fc:11,t:1,dir:'up',pdir:'up',on:false,patient:true,turning:false,locked:false}); }
 function placeCart(map,r,c,dir){ Object.assign(CART,{map,r,c,fr:r,fc:c,t:1,dir,pdir:dir,turning:false}); }
 function cartHere(){ return !!(CART.map && M && CART.map===M.id); }
 function cartAt(r,c){ return cartHere() && CART.r===r && CART.c===c; }
@@ -397,11 +428,11 @@ let lastCartBump=0;
 function bumpCart(){ const n=performance.now(); if(n-lastCartBump>350){ lastCartBump=n; beep(110,.06,.04,'square'); } }
 function squeak(){ beep(150+Math.random()*30,.07,.02,'triangle'); }
 function tryGrab(){
-  if(!cartHere()||CART.on) return false;
+  if(!cartHere()||CART.on||CART.locked) return false;
   const [dr,dc]=DIRV[P.dir]; if(CART.r!==P.r+dr||CART.c!==P.c+dc) return false;
   CART.on=true; CART.dir=P.dir; CART.pdir=P.dir; held=null;
   chime([523,659,784]); spark(CART.c*T+8,CART.r*T+4,12,['#ffe58f','#7af5ff','#ff8fd1']);
-  showHint('推床中：方向鍵 推／拉／轉彎，往右推到「手術室走廊」➡️');
+  /* 提示已關閉 */
   return true;
 }
 function cartStep(dir){
@@ -415,6 +446,8 @@ function cartStep(dir){
     CART.fr=CART.r; CART.fc=CART.c; CART.r=nr; CART.c=nc; CART.t=0; CART.pdir=CART.dir; squeak();
   } else if(dir===OPP[CART.dir]){           // 往後拉
     const nr=P.r+dr, nc=P.c+dc;
+    const ex=M.cartExit && M.cartExit(tileAt(nr,nc),nr,nc);
+    if(ex){ held=null; run(ex); return; }
     if(!walkable(nr,nc)){ bumpCart(); return; }
     CART.fr=CART.r; CART.fc=CART.c; CART.r=P.r; CART.c=P.c; CART.t=0; CART.pdir=CART.dir;
     P.fr=P.r; P.fc=P.c; P.r=nr; P.c=nc; P.t=0; P.moving=true; P.dir=CART.dir; squeak();
@@ -428,7 +461,8 @@ function cartStep(dir){
 }
 function cartArrive(){
   if(mode!=='walk' || !CART.on || !cartHere()) return;
-  if(M.id==='or' && [[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>tileAt(CART.r+a,CART.c+b)==='U')){ held=null; run(transferPatient); }
+  if(M.id==='or' && STAGE<3 && [[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>tileAt(CART.r+a,CART.c+b)==='U')){ held=null; run(transferPatient); }
+  if(M.id==='pacu' && STAGE>=3 && CART.r===2 && CART.c>=10 && CART.c<=12){ held=null; run(parkBed); }
 }
 function loadMap(id,r,c,dir){
   M=MAPS[id]; grid=M.G; NPCS=M.npcs; TRIG=M.trigs;
@@ -508,7 +542,7 @@ function bumped(r,c){ // 撞到關著的門也會開門
   if(M.id==='hall' && tileAt(r,c)==='D' && doorOpen<1 && P.r===3){ held=null; run(openWaitingDoor); }
   if(cartAt(r,c) && !CART.on){ tryGrab(); return; }
   if(M.id==='waiting' && tileAt(r,c)==='O'){ if(STAGE>=2){ held=null; run(goPacu); } return; }
-  if(M.id==='pacu' && tileAt(r,c)==='X' && !CART.on){ showHint('先去推今天的病人 🛏️',2500); return; }
+  if(M.id==='pacu' && tileAt(r,c)==='X' && !CART.on){ return; }
 }
 function update(dt){
   const pushing = CART.on && cartHere();
@@ -765,9 +799,12 @@ function floorTile(x,y,r,c,h,t){
     if(h%7===0){ R(x+(h%10)+2,y+(h%9)+3,3,2,'#6fbf8f'); R(x+(h%10)+3,y+(h%9)+2,1,1,'#6fbf8f'); }
   } else if(f==='k'){ // 走廊：亮面地板 + 綠色導引箭頭
     R(x,y,T,T,(c%2)?'#b9c9c4':'#b3c4be'); R(x,y,T,1,'#a3b5af');
-    const arrow=(r===6&&c>=2&&c<=13)?'right':((c===14||c===15)&&r>=3&&r<=6)?'up':null;
-    if(arrow){ const k=.45+.55*Math.max(0,Math.sin(t*4-(arrow==='right'?c:(10-r))*.9)), col=`rgba(62,240,138,${k})`;
+    let arrow=(r===6&&c>=2&&c<=13)?'right':((c===14||c===15)&&r>=3&&r<=6)?'up':null;
+    if(STAGE>=3){ arrow=(r===6&&c>=1&&c<=13)?'left':((c===14||c===15)&&r>=3&&r<=5)?'down':null; }
+    if(arrow){ const k=.45+.55*Math.max(0,Math.sin(t*4-(arrow==='right'?c:arrow==='left'?(20-c):arrow==='down'?r:(10-r))*.9)), col=`rgba(62,240,138,${k})`;
       if(arrow==='right'){ R(x+5,y+4,2,2,col); R(x+7,y+6,2,2,col); R(x+9,y+8,2,2,col); R(x+7,y+10,2,2,col); R(x+5,y+12,2,2,col); }
+      else if(arrow==='left'){ R(x+10,y+4,2,2,col); R(x+8,y+6,2,2,col); R(x+6,y+8,2,2,col); R(x+8,y+10,2,2,col); R(x+10,y+12,2,2,col); }
+      else if(arrow==='down'){ R(x+4,y+6,2,2,col); R(x+6,y+8,2,2,col); R(x+8,y+10,2,2,col); R(x+10,y+8,2,2,col); R(x+12,y+6,2,2,col); }
       else { R(x+4,y+9,2,2,col); R(x+6,y+7,2,2,col); R(x+8,y+5,2,2,col); R(x+10,y+7,2,2,col); R(x+12,y+9,2,2,col); }
       addGlow(x+8,y+8,7,[62,240,138],.35*k); }
   } else if(f==='z'){ // 魔幻森林房：深綠地板＋發光樹根
@@ -932,6 +969,7 @@ function render(){
     const k=CART.t, br=(CART.fr+(CART.r-CART.fr)*k)*T, bc=(CART.fc+(CART.c-CART.fc)*k)*T, bd=CART.turning&&k<.5?CART.pdir:CART.dir;
     const lift=(CART.on&&bd==='up')?-5:0;   // 往上推時床稍微往前，不會被人擋住
     ents.push({y:br,draw:()=>drawCartBed(bc,br+lift,bd,{patient:CART.patient})});
+    if(CART.on && STAGE>=3 && M.id==='pacu') label('▼ 推回這裡',11*T+8,2*T-12+Math.sin(t*5)*2,{size:5.5,bg:'rgba(14,30,22,.85)',col:'#ffe58f'});
     if(!CART.on && M.id==='pacu') label('▼ 今天的病人',bc+8,br-12+Math.sin(t*5)*2,{size:5.5,bg:'rgba(14,30,22,.85)',col:'#ffe58f'});
   }
   if(M.id==='or' && OR_PATIENT) ents.push({y:4*T,draw:()=>drawPatientBlock(10*T+8,5*T+8,true)});
@@ -1049,7 +1087,8 @@ function pcts(c){
   raw.map((v,i)=>[v-fl[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ fl[i]++; left--; } });
   return fl;
 }
-function vote({title,kind='dir',options,answer=null,seconds=30,marks=null}){
+function vote({title,kind='dir',options,answer=null,seconds=30,marks=null,explain=null,tick=null,onReveal=null}){
+  const vt0=performance.now();
   const MK=marks||['①','②','③','④'];
   return new Promise(async res=>{
     const ov=$('voteOv'); let counts=[0,0,0,0], online=false, unsub=null, over=false, picked=null;
@@ -1082,6 +1121,7 @@ function vote({title,kind='dir',options,answer=null,seconds=30,marks=null}){
       $('vCd').textContent=s;
       if(s!==lastSec){ lastSec=s; if(s<=5&&s>0) beep(1000,.06,.05); }
       if(left<=0 && !over) finish(null);
+      if(tick && !over) tick(counts,(performance.now()-vt0)/1000);
     },150);
     $('vEnd').onclick=()=>finish(null);
     $('vOpts').onclick=e=>{ const o=e.target.closest('.opt'); if(!o) return; if(!over || picked===null) finish(+o.dataset.i, true); };
@@ -1096,7 +1136,9 @@ function vote({title,kind='dir',options,answer=null,seconds=30,marks=null}){
       if(win==null){ $('vReveal').textContent='⏰ 時間到！主持人請點最多人的選項'; $('vReveal').style.color='#ffd23f'; return; }
       picked=win; beep(784,.12); setTimeout(()=>beep(1046,.22),140);
       if(unsub){ unsub(); unsub=null; }
-      if(online){ try{ await api.setState({status:'closed',result:win,tie,counts}); }catch(e){ console.error(e); } }
+      if(online){ try{ await api.setState({status:'closed',result:win,tie,counts,answer:answer||null,explain:explain?explain.map(x=>x.gen+(x.brand?'（'+x.brand+'）':'')):null}); }catch(e){ console.error(e); } }
+      if(onReveal) onReveal(win);
+      if(explain) document.querySelectorAll('#vOpts .opt .lb').forEach((el,i)=>{ el.insertAdjacentHTML('beforeend',`<div class="gen">→ ${esc(explain[i].gen)}</div>`); });
       document.querySelectorAll('#vOpts .opt').forEach((el,i)=>{ el.classList.toggle('win',i+1===win); el.classList.toggle('lose',i+1!==win); if(answer&&i+1===answer) el.classList.add('correct'); });
       let msg = `🏆 ${isManual?'主持人選擇':'全場選擇'}：${MK[win-1]} ${options[win-1]}${tie?'（平手，抽籤決定）':''}`;
       if(answer) msg += answer===win ? '　🎉 答對了！' : `　😱 正解是 ${MK[answer-1]}`;
@@ -1114,12 +1156,12 @@ async function intro(){
   await fadeTo(false); showBanner('🌙 中國醫藥大學附設醫院');
   await wait(600);
   mode='walk';
-  showHint('用方向鍵（或十字鍵）走進醫院大門 ⬆️');
+  /* 提示已關閉 */
 }
 async function enterHospital(){
   showHint('');
   await goMap('hall',10,10,'up','🏥 醫院大廳');
-  showHint('往上走到「手術室等候室」的門口 ⬆️');
+  /* 提示已關閉 */
 }
 async function openWaitingDoor(){
   showHint(''); held=null; face('up');
@@ -1132,7 +1174,7 @@ async function openWaitingDoor(){
   showBanner('🪑 手術室等候室');
   await wait(400);
   mode='walk';                         // 交還給主持人：自己往前走一步
-  showHint('往前走一步 ⬆️');
+  /* 提示已關閉 */
 }
 async function waitingAct(){
   showHint(''); held=null;
@@ -1152,20 +1194,20 @@ async function votePart(){
 /* ---------- 第二場：恢復室 → 推床 → 魔幻森林房 ---------- */
 async function afterVote(){
   STAGE=2; mode='walk';
-  showHint('演完後，往上走進「手術室・閒人勿入」的門 ⬆️');
+  /* 提示已關閉 */
 }
 async function goPacu(){
   showHint(''); held=null;
   await goMap('pacu',10,10,'up');
   await wait(300); mode='walk';
-  showHint('走到「今天的病人」床尾，往床走（或按 Enter）開始推床 🛏️');
+  /* 提示已關閉 */
 }
 async function toCorridor(row){
   showHint(''); held=null; chime([392,523]);
   await fadeTo(true); loadMap('corr',row,1,'right'); placeCart('corr',row,2,'right'); P.dir='right';
   await wait(120); await fadeTo(false); showBanner('🚪 手術室走廊');
   await wait(300); mode='walk';
-  showHint('跟著地上的綠色箭頭，把病人推進「🌲 魔幻森林房」');
+  /* 提示已關閉 */
 }
 async function enterOR(){
   showHint(''); held=null;
@@ -1174,7 +1216,7 @@ async function enterOR(){
   loadMap('or',10,10,'up'); placeCart('or',9,10,'up'); P.dir='up';
   await doorFxFadeOut();
   await wait(400); mode='walk';
-  showHint('把病床推到手術台旁邊 ⬆️');
+  /* 提示已關閉 */
 }
 async function transferPatient(){
   showHint(''); held=null;
@@ -1183,8 +1225,134 @@ async function transferPatient(){
   await wait(1150); XFER=null; OR_PATIENT=true; CART.on=false;
   spark(to.x,to.y-8,18,['#ffe58f','#7af5ff','#ff8fd1']);
   await wait(700);
-  await bigBang('surgeon','▶ 繼續');
-  return sceneEnd('🎬 第二場結束','（下一場製作中……）');
+  await bigBang('surgeon','▶ 開始投票');   // 開燈演戲 → 第二題
+  await vote({title:'遇到困難病人 induction，第一個反應會找誰？',kind:'quiz',marks:['A','B','C','D'],
+    options:['找上線求救','找姓氏為 P 的醫生','找最資深且最嚴格的主治','找部內最 classical 的主治'],seconds:30});
+  await actButton('▶ 開始投票');            // 演完 → 第三題
+  const PONV_EX=[
+    {gen:'Propofol',role:'靜脈麻醉藥（誘導用）'},
+    {gen:'Rocuronium',role:'肌肉鬆弛劑'},
+    {gen:'Paracetamol',role:'止痛／退燒藥'},
+    {gen:'Granisetron',brand:'商品名 Vomstop',role:'止吐藥 → 可以預防 PONV'}];
+  const PONV_OPTS=['"卡比"飛可復','"卡比"羅庫諾林','"卡比"緩熱痛','伯斯妥'];
+  const win=await vote({title:'可以避免術後噁心嘔吐（PONV）的藥物，下面哪個是可以預防的藥物？',kind:'quiz',marks:['A','B','C','D'],
+    options:PONV_OPTS,answer:4,seconds:30,explain:PONV_EX});
+  await showExplain(PONV_OPTS,PONV_EX,4,win);
+  await showWarn('現在很多<em>商品名</em>跟以前不一樣了，<br>不能再依照商品名的習慣去給藥，<br>要記得<em>學名</em>哦！');
+  return backToPacu();
+}
+/* ---------- 第三場：推回恢復室 → 警報 → 第四題 ---------- */
+async function backToPacu(){
+  STAGE=3;
+  showBanner('✨ 手術完成');
+  const from={x:10*T+8,y:5*T+8}, to={x:CART.c*T+8,y:CART.r*T+8};
+  OR_PATIENT=false; XFER={from,to,t0:t,dur:1.1}; chime([1046,784,659,523],.12);
+  await wait(1150); XFER=null; CART.patient=true; CART.on=true; P.dir=CART.dir;
+  spark(to.x,to.y-6,14,['#ffe58f','#7af5ff','#ff8fd1']);
+  mode='walk';
+}
+async function toCorridorBack(){
+  held=null; chime([392,523]);
+  await fadeTo(true); loadMap('corr',3,14,'down'); placeCart('corr',4,14,'down'); P.dir='down';
+  await wait(120); await fadeTo(false); await wait(200); mode='walk';
+}
+async function toPacuBack(row){
+  held=null; chime([392,523]);
+  await fadeTo(true); loadMap('pacu',row,18,'left'); placeCart('pacu',row,17,'left'); P.dir='left';
+  await wait(120); await fadeTo(false); await wait(200); mode='walk';
+}
+async function parkBed(){
+  placeCart('pacu',2,11,'up'); CART.on=false; CART.patient=true; CART.locked=true;
+  Object.assign(P,{r:3,c:11,fr:3,fc:11,t:1,moving:false,dir:'up'});
+  chime([523,659,784]);
+  await wait(500);
+  sevShow(); await sevSet(0,0,false);          // 接上 monitor：目前穩定（只在大螢幕）
+  mode='walk';
+  await actButton('▶ 下一幕');                 // 演一段 → 按下去：病人突然惡化
+  mode='busy';
+  await sevAlarm();
+  mode='walk';
+  await actButton('▶ 開始投票');               // 再演一小段 → 第四題
+  mode='busy';
+  let lastPush=0, lastRate=-1;
+  await vote({title:'病人在恢復室 Vital signs 有變化，怎麼辦？',kind:'quiz',marks:['A','B','C','D'],
+    options:['O2, IV, 給 Levophed','Fluid Challenging','拿超音波掃 POCUS（Point-of-Care Ultrasound）','跟培文說我們盡力了'],
+    answer:4,seconds:30,
+    tick:(counts,el)=>{                         // 拖越久越糟；越多人選 D 崩得越快
+      const tot=counts.reduce((a,b)=>a+b,0), dShare=tot?counts[3]/tot:0;
+      const rate=.004+.00035*el+dShare*.035, now=performance.now();
+      if(now-lastPush>2000 && Math.abs(rate-lastRate)>.0015){ lastPush=now; lastRate=rate; sevSet(rate); }
+    },
+    onReveal:(win)=>{ sevSet(win===4?.3:.06); }});
+  mode='walk';
+  await actButton('🎬 結束這一幕');
+  mode='busy';
+  await sevStop();
+  return sceneEnd('🎬 第三場結束','（下一場製作中……）');
+}
+
+/* ---------- 惡化程度（大螢幕控制，同步到手機） ---------- */
+let MON=null; import('./monitor.js?v=1209b').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
+const SEV={base:0,rate:0,at:performance.now(),k:0};
+function sevNow(){ return Math.min(1.05,Math.max(0,SEV.base+SEV.rate*(performance.now()-SEV.at)/1000)); }
+async function sevSet(rate,s=null,push=true){
+  const cur=s??sevNow(); SEV.base=cur; SEV.rate=rate; SEV.at=performance.now(); SEV.k++;
+  if(push && api && api.isHost()){ try{ await api.setState({vit:{s:+cur.toFixed(4),r:+rate.toFixed(5),k:SEV.k}}); }catch(e){ console.error(e); } }
+}
+async function sevAlarm(){
+  // 突然惡化：4 秒內衝到 ~0.45，之後慢慢變糟
+  if(api && api.isHost()){ try{ await api.setState({status:'alarm',round:'alarm'+Date.now().toString(36)}); }catch(e){} }
+  await sevSet(.11);
+  await wait(4000);
+  await sevSet(.004);
+}
+async function sevStop(){
+  flatTone(false); vitalsHide(); $('alarmFx').className='';
+  if(api && api.isHost()){ try{ await api.setState({status:'idle',vit:null}); }catch(e){} }
+}
+function sevShow(){
+  vitalsShow({hr:78,sbp:128,spo2:99,etco2:14}); VIT.sevOn=true;
+  $('vCOb').querySelector('i').textContent='RR'; $('vVent').style.display='none';
+}
+function actButton(label){
+  return new Promise(res=>{
+    $('actGo').textContent=label; $('actBar').classList.add('on');
+    const go=()=>{ $('actBar').classList.remove('on'); document.removeEventListener('keydown',kd); res(); };
+    const kd=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } };
+    setTimeout(()=>document.addEventListener('keydown',kd),500);
+    $('actGo').onclick=go;
+  });
+}
+function exWait(){
+  return new Promise(res=>{
+    const b=$('exGo'); b.style.display='';
+    const go=()=>{ b.style.display='none'; document.removeEventListener('keydown',kd); res(); };
+    const kd=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } };
+    setTimeout(()=>document.addEventListener('keydown',kd),500);
+    b.onclick=go;
+  });
+}
+const MKC=['#e0414f','#2f7de1','#d9a31a','#27a361'];
+async function showExplain(opts,ex,answer,picked){
+  const MKS=['A','B','C','D'];
+  $('exBody').innerHTML=`<h2>💊 答案詳解</h2>`+opts.map((o,i)=>{
+    const ok=i+1===answer, bad=!ok && i+1===picked;
+    return `<div class="exrow ${ok?'ok':bad?'bad':''}"><div class="n" style="background:${MKC[i]}">${MKS[i]}</div>
+      <div class="br">${esc(o)}</div><div class="ar">➜</div>
+      <div class="gn"><b>${esc(ex[i].gen)}${ex[i].brand?` <span style="font-size:.6em;color:#9dffc8">（${esc(ex[i].brand)}）</span>`:''}</b><i>${esc(ex[i].role)}</i></div>
+      ${ok?'<div class="tag">✔ 正解</div>':bad?'<div class="tag">✘ 全場選了這個</div>':''}</div>`;
+  }).join('');
+  $('exOv').classList.add('on');
+  const rows=[...document.querySelectorAll('#exBody .exrow')];
+  for(let i=0;i<rows.length;i++){ await wait(i?700:300); rows[i].classList.add('on'); beep(i+1===answer?1046:523,.12,.05,'triangle'); }
+  if(picked===answer) chime([784,988,1318]);
+  await exWait();
+}
+async function showWarn(html){
+  $('exBody').innerHTML=`<div class="warnbox"><div class="ic">⚠️</div><p>${html}</p></div>`;
+  $('exOv').classList.add('on'); beep(440,.2,.06,'square'); setTimeout(()=>beep(440,.2,.06,'square'),260);
+  await exWait();
+  $('exOv').classList.remove('on');
 }
 function sceneEnd(title='🎬 第一場結束',sub='（下一場製作中……）'){
   return new Promise(res=>{
@@ -1384,10 +1552,10 @@ function bigBang(who='aunt',label='▶ 開始投票'){
 }
 
 /* =================== 照片展示（A → 故障 → B） =================== */
-let FX=null; import('./showfx.js?v=1201d').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
+let FX=null; import('./showfx.js?v=1209b').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
 let photoStage=null;
 // 照片加版本號，避免手機／瀏覽器一直顯示舊照片（換照片後把 PHOTO_V 改掉即可）
-const PHOTO_V='1201d';
+const PHOTO_V='1209b';
 const bustImg=s=>(!s||/[?]|^(data:|blob:)/.test(s))? s : s+'?v='+PHOTO_V;
 async function photoScene(a,b,caption=''){
   if(!FX) return;
@@ -1415,6 +1583,12 @@ function waitBtn(label){
 }
 // 排練用：自由走動時按 Shift + 2 直接跳到第二場（恢復室）
 document.addEventListener('keydown',e=>{ if(e.code==='Digit2' && e.shiftKey && mode==='walk'){ e.preventDefault(); run(async()=>{ buildMaps(); STAGE=2; doorOpen=1; await goPacu(); }); } });
+// 排練用：Shift + 3 從刀房推回恢復室；Shift + 4 直接到恢復室警報那一幕
+document.addEventListener('keydown',e=>{
+  if(mode!=='walk' || !e.shiftKey) return;
+  if(e.code==='Digit3'){ e.preventDefault(); run(async()=>{ buildMaps(); doorOpen=1; STAGE=2; await fadeTo(true); loadMap('or',8,10,'up'); placeCart('or',7,10,'up'); CART.on=false; CART.patient=false; OR_PATIENT=true; await fadeTo(false); await backToPacu(); }); }
+  if(e.code==='Digit4'){ e.preventDefault(); run(async()=>{ buildMaps(); doorOpen=1; STAGE=3; await fadeTo(true); loadMap('pacu',3,11,'up'); await fadeTo(false); await parkBed(); }); }
+});
 // 試看效果：自由走動時按 Shift + P
 document.addEventListener('keydown',e=>{ if(e.key==='P' && e.shiftKey && mode==='walk'){ run(()=>photoScene('photoA.jpg','photoB.jpg')); } });
 
@@ -1460,7 +1634,7 @@ function rewind(seconds){
     REC.on=false;
     const H=REC.hist; if(H.length<2){ res(); return; }
     // hide everything that sits on top
-    ['voteOv','skitOv','endOv','qrOv'].forEach(id=>$(id).classList.remove('on'));
+    ['voteOv','skitOv','endOv','qrOv','exOv'].forEach(id=>$(id).classList.remove('on'));
     $('dlg').classList.remove('on'); dlgState=null; showHint(''); bubbles=[]; ringing=false;
     document.body.classList.remove('voting');
     const total=H[H.length-1].t;
@@ -1475,7 +1649,7 @@ function rewind(seconds){
       const idx=Math.round((1-e)*(H.length-1)), s=H[idx];
       if(s.map && (!M || M.id!==s.map)){ M=MAPS[s.map]; grid=M.G; NPCS=M.npcs; }
       P.r=s.r; P.c=s.c; P.fr=s.fr; P.fc=s.fc; P.t=s.pt; P.dir=s.dir; P.moving=s.mv; P.walk=s.walk;
-      if(s.cart) Object.assign(CART,s.cart); OR_PATIENT=!!s.orp; XFER=null;
+      if(s.cart) Object.assign(CART,s.cart); OR_PATIENT=!!s.orp; XFER=null; if(VIT.sevOn){ VIT.sevOn=false; flatTone(false); $('alarmFx').className=''; }
       if(s.v){ if(!VIT.on){ VIT.on=true; document.body.classList.add('vitals'); $('vitals').classList.add('on'); } VIT.drift={}; VIT.target=null; Object.assign(VIT.v,s.v); }
       else if(VIT.on) vitalsHide();
       // 倒著閃過剛剛的對話
@@ -1521,7 +1695,12 @@ document.addEventListener('keydown',e=>{
 const VIT={on:false,v:{hr:80,sbp:120,dbp:70,spo2:99,etco2:36},drift:{},target:null,rate:.2,vent:{mode:'VC',fio2:50,peep:5,vt:450,rr:12},ph:0,x:0,prev:null,lastBeep:0,changed:{}};
 function vitalsShow(init,vt){ Object.assign(VIT.v,init); VIT.v.dbp=VIT.v.sbp*.58; if(vt) Object.assign(VIT.vent,vt); VIT.changed={}; VIT.drift={}; VIT.target=null; VIT.on=true;
   document.body.classList.add('vitals'); $('vitals').classList.add('on'); paintVent(); const c=$('ecg'); c.getContext('2d').clearRect(0,0,c.width,c.height); VIT.x=0; VIT.prev=null; }
-function vitalsHide(){ VIT.on=false; document.body.classList.remove('vitals'); $('vitals').classList.remove('on','alarm'); }
+function vitalsHide(){ VIT.on=false; VIT.sevOn=false; flatTone(false); document.body.classList.remove('vitals'); $('vitals').classList.remove('on','alarm'); $('alarmFx').className=''; $('vCOb').querySelector('i').textContent='EtCO₂'; $('vVent').style.display=''; }
+let flatOsc=null;
+function flatTone(on){
+  if(on && sound && !flatOsc){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(),g=actx.createGain(); o.type='square'; o.frequency.value=880; g.gain.value=.04; o.connect(g); g.connect(actx.destination); o.start(); flatOsc={o}; }catch(e){} }
+  if((!on||!sound) && flatOsc){ try{ flatOsc.o.stop(); }catch(e){} flatOsc=null; }
+}
 function vitalsDrift(d){ VIT.drift=d; VIT.target=null; }
 function vitalsRecover(tg,secs){ VIT.target=tg; VIT.rate=1/secs; VIT.drift={}; }
 function vent(p){ for(const k in p) if(VIT.vent[k]!==p[k]) VIT.changed[k]=true; Object.assign(VIT.vent,p); paintVent(); }
@@ -1530,9 +1709,30 @@ function paintVent(){
   $('vVent').innerHTML=`<span>🫁 呼吸器</span>${f('mode','Mode')}${f('fio2','FiO₂','%')}${f('peep','PEEP')}${f('vt','Vt')}${f('rr','RR')}`;
 }
 function ecgVal(p){ const gs=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s)); return .12*gs(p,.12,.025)-.12*gs(p,.2,.008)+gs(p,.22,.01)-.25*gs(p,.245,.01)+.25*gs(p,.45,.045); }
+function sevTick(){
+  const s=sevNow(), x=MON.sevToVitals(s,t), as=x.rhythm==='asys';
+  Object.assign(VIT.v,{hr:x.hr,sbp:x.sbp,dbp:x.dbp,spo2:x.spo2??0}); VIT.rh=x.rhythm;
+  $('vHR').textContent=as?'0':Math.round(x.hr); $('vSp').textContent=x.spo2==null?'--':Math.round(x.spo2);
+  $('vBP').textContent=as?'--/--':`${Math.round(x.sbp)}/${Math.round(x.dbp)}`; $('vCO').textContent=Math.round(x.rr);
+  $('vHRb').classList.toggle('bad',x.hr>110||x.hr<50); $('vSpb').classList.toggle('bad',x.spo2==null||x.spo2<92);
+  $('vBPb').classList.toggle('bad',as||x.sbp<90); $('vCOb').classList.toggle('bad',x.rr>24||x.rr<8);
+  $('vitals').classList.toggle('alarm',x.level>=1);
+  $('vAlarm').textContent= as?'🚨 ASYSTOLE': x.rhythm==='vt'?'🚨 V-TACH': x.level>=2?'🚨 危急': x.level>=1?'⚠️ 警報':'';
+  $('alarmFx').className= x.level>=3?'on crit': x.level>=2?'on':'';
+  const now=performance.now()/1000;
+  if(as) flatTone(true);
+  else { flatTone(false);
+    if(x.level>=2 && now-VIT.lastBeep>2.4){ VIT.lastBeep=now; [0,180,360,800,980].forEach(w=>setTimeout(()=>beep(988,.13,.05,'square'),w)); }
+    else if(x.level===1 && now-VIT.lastBeep>4){ VIT.lastBeep=now; [0,220,440].forEach(w=>setTimeout(()=>beep(698,.15,.045,'square'),w)); }
+  }
+}
 function vitalsTick(dt){
   if(!VIT.on) return;
   const v=VIT.v;
+  if(VIT.sevOn){
+    if(!MON) return;
+    sevTick();
+  } else {
   for(const k in VIT.drift) v[k]+=VIT.drift[k]*dt;
   if(VIT.target) for(const k in VIT.target) v[k]+=(VIT.target[k]-v[k])*Math.min(1,dt*VIT.rate*2.5);
   v.spo2=Math.max(62,Math.min(100,v.spo2)); v.hr=Math.max(35,Math.min(180,v.hr)); v.sbp=Math.max(50,Math.min(200,v.sbp)); v.etco2=Math.max(10,Math.min(80,v.etco2)); v.dbp=v.sbp*.58;
@@ -1544,11 +1744,14 @@ function vitalsTick(dt){
   $('vAlarm').textContent = v.spo2<85 ? '🚨 危急' : alarm ? '⚠️ 警報' : '';
   const now=performance.now()/1000;
   if(alarm && now-VIT.lastBeep > (v.spo2<85?.7:1.2)){ VIT.lastBeep=now; beep(v.spo2<85?560:740,.14,.04,'sine'); }
+  }
   // ECG sweep
   const c=$('ecg'), g2=c.getContext('2d'), W=c.width, H=c.height, sub=3;
   for(let i=0;i<sub;i++){
-    const d=dt/sub; VIT.ph=(VIT.ph+d*v.hr/60)%1;
-    const y=H*.8-ecgVal(VIT.ph)*H*.65, nx=VIT.x+110*d;
+    const d=dt/sub, pph=VIT.ph; VIT.ph=(VIT.ph+d*Math.max(0,v.hr)/60)%1;
+    const sv=VIT.sevOn&&MON, ev= sv ? MON.ecgVal(VIT.ph,VIT.rh)+(VIT.rh==='asys'?(Math.random()-.5)*.03:0) : ecgVal(VIT.ph);
+    if(sv && VIT.rh!=='asys' && pph<.22 && VIT.ph>=.22) beep(300+(v.spo2||60)*5,.06,.025,'sine');
+    const y=H*.8-ev*H*.65, nx=VIT.x+110*d;
     g2.clearRect(VIT.x+1,0,10,H);
     if(nx>W){ VIT.x=0; VIT.prev=null; continue; }
     if(VIT.prev!=null){ g2.strokeStyle='#3ef08a'; g2.lineWidth=1.6; g2.beginPath(); g2.moveTo(VIT.x,VIT.prev); g2.lineTo(nx,y); g2.stroke(); }
@@ -1558,6 +1761,7 @@ function vitalsTick(dt){
 function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
 function restart(){
   held=null; P.dance=0; buildMaps(); vitalsHide(); recReset();
+  if(api && api.isHost()){ try{ api.setState({status:'idle',vit:null}); }catch(e){} }
   $('fade').classList.add('on');
   run(intro);
 }
@@ -1573,7 +1777,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__game={P,vote,walkTo,okPressed,get mode(){return mode;},get map(){return M&&M.id;},get door(){return doorOpen;},get cart(){return CART;},get stage(){return STAGE;}};
+window.__game={P,vote,walkTo,okPressed,get mode(){return mode;},get map(){return M&&M.id;},get door(){return doorOpen;},get cart(){return CART;},sevNow:()=>sevNow(),get stage(){return STAGE;}};
 </script>
 </body>
 </html>

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>麻醉科忘年會・投票</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=JetBrains+Mono:wght@800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#0b1016;color:#e7edf3;font-family:"Noto Sans TC",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  display:flex;flex-direction:column;min-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{padding:14px 16px 8px;text-align:center}
+header h1{font-size:20px;font-weight:900;letter-spacing:1px}
+header h1 span{color:#3ef08a}
+#conn{font-size:12px;color:#8a99a8;margin-top:4px}
+main{flex:1;display:flex;flex-direction:column;padding:8px 14px 18px;gap:12px}
+.wait{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;color:#8a99a8}
+.wait .big{font-size:64px;animation:bob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.wait b{color:#e7edf3;font-size:20px}
+.q{background:#121a23;border:1px solid #263241;border-radius:16px;padding:14px 16px}
+.q .kind{font-size:13px;color:#ffd23f;font-weight:700;margin-bottom:4px}
+.q .title{font-size:21px;font-weight:900;line-height:1.4}
+.timer{display:flex;align-items:center;gap:10px}
+.timer .bar{flex:1;height:10px;background:#1c2530;border-radius:99px;overflow:hidden}
+.timer .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff4d5e,#ffd23f);width:100%;transition:width .25s linear}
+.timer .sec{font-family:"JetBrains Mono",monospace;font-size:26px;font-weight:800;min-width:56px;text-align:right}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-height:260px}
+.opt{border:none;border-radius:18px;color:#fff;font-family:inherit;font-weight:900;font-size:20px;padding:12px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:6px;box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .08s,opacity .2s,filter .2s;line-height:1.3;text-align:center}
+.opt .n{font-size:40px;line-height:1}
+.opt:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.o1{background:#e0414f}.o2{background:#2f7de1}.o3{background:#d9a31a}.o4{background:#27a361}
+.opts.voted .opt{opacity:.38;filter:saturate(.6)}
+.opts.voted .opt.mine{opacity:1;filter:none;outline:5px solid #fff;outline-offset:-5px}
+.opt:disabled{cursor:default}
+.note{text-align:center;font-size:15px;color:#bfe9cf;min-height:22px}
+.note.err{color:#ffb3bb}
+.result{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.result .lbl{color:#8a99a8;font-size:16px}
+.result .win{font-size:30px;font-weight:900;padding:18px 22px;border-radius:18px;color:#fff;max-width:100%}
+.result .mine{font-size:16px;color:#cfd8e1}
+.exl{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:6px;text-align:left}
+.exl div{background:#121a23;border:1px solid #263241;border-radius:10px;padding:8px 12px;font-size:15px;color:#cfd8e1}
+.exl div b{color:#ffd23f}
+.exl div span{color:#9dffc8;font-weight:700}
+.exl div.ok{border-color:#3ef08a;box-shadow:0 0 12px rgba(62,240,138,.3)}
+footer{text-align:center;font-size:12px;color:#5d6d7d;padding-bottom:10px}
+#showWrap{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column}
+#showWrap.on{display:flex}
+#showBox{flex:1;position:relative;overflow:hidden}
+.fx-stage .fx-cv{position:absolute;inset:0;width:100%;height:100%}
+#mon{display:none;margin:0 12px;background:#000;border:3px solid #263241;border-radius:12px;padding:6px 10px 8px;font-family:"JetBrains Mono",monospace;position:relative;z-index:2}
+#mon.on{display:block}
+#mon.alarm{animation:malarm .8s infinite}
+#mon.crit{animation:malarm .4s infinite}
+@keyframes malarm{50%{border-color:#ff2d45;box-shadow:0 0 26px rgba(255,45,69,.8)}}
+#mon .mh{display:flex;justify-content:space-between;font-family:"Noto Sans TC",sans-serif;font-size:13px;color:#8a99a8;font-weight:700}
+#mon .mh b{color:#ff6b78}
+#mon canvas{display:block;width:100%;height:58px}
+#mon #mPl{height:34px}
+#mon .mg{display:grid;grid-template-columns:1fr 1fr 1.3fr .9fr;gap:4px;margin-top:2px}
+#mon .mg div{line-height:1}
+#mon .mg i{display:block;font-style:normal;font-size:11px;opacity:.85;font-family:"Noto Sans TC",sans-serif;margin-bottom:2px}
+#mon .mg b{font-size:30px;font-weight:800}
+#mon .mg .bad b{animation:mblink .6s steps(1) infinite}
+@keyframes mblink{50%{opacity:.25}}
+.mhr{color:#3ef08a}.msp{color:#3fd6f2}.mbp{color:#fff}.mrr{color:#ffd23f}
+#mon .mg .mbp b{font-size:24px}
+#alarmFlash{position:fixed;inset:0;pointer-events:none;z-index:40;display:none}
+#alarmFlash.on{display:block;animation:aflash 1s infinite}
+#alarmFlash.crit{animation:aflash .45s infinite}
+@keyframes aflash{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,20,40,0);background:rgba(255,0,30,0)}50%{box-shadow:inset 0 0 90px 30px rgba(255,20,40,.85);background:rgba(255,0,30,.18)}}
+.alarmbig{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.alarmbig .ic{font-size:76px;animation:shake .35s infinite}
+@keyframes shake{25%{transform:rotate(-10deg) scale(1.08)}75%{transform:rotate(10deg) scale(1.08)}}
+.alarmbig b{font-size:26px;color:#ff6b78}
+#sndChip{margin-top:6px;background:#1c2530;color:#cfd8e1;border:1px solid #33465a;border-radius:99px;padding:5px 12px;font-size:13px;font-family:inherit;font-weight:700}
+#sndChip.on{border-color:#3ef08a;color:#bff5d4}
+#showCap{color:#fff;text-align:center;font-weight:900;font-size:18px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));min-height:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎮 麻醉科忘年會<span>・投票</span></h1>
+  <div id="conn">連線中…</div>
+  <button id="sndChip">🔇 點一下開啟警報音效</button>
+</header>
+<div id="mon"><div class="mh"><span>🖥️ 病人 Monitor</span><b id="mAl"></b></div>
+  <canvas id="mEcg"></canvas><canvas id="mPl"></canvas>
+  <div class="mg"><div class="mhr" id="mHRb"><i>HR</i><b id="mHR">--</b></div><div class="msp" id="mSpb"><i>SpO₂</i><b id="mSp">--</b></div>
+  <div class="mbp" id="mBPb"><i>NIBP</i><b id="mBP">--</b></div><div class="mrr" id="mRRb"><i>RR</i><b id="mRR">--</b></div></div></div>
+<div id="alarmFlash"></div>
+<main id="main">
+  <div class="wait"><div class="big">⏳</div><b>連線中…</b></div>
+</main>
+<div id="showWrap"><div id="showBox"></div><div id="showCap"></div></div>
+<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1209b</span></footer>
+
+<script src="config.js"></script>
+<script type="module">
+function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
+import { connect, IS_DEMO } from './common.js?v=1209b';
+import { createStage, showImage, glitchTo } from './showfx.js?v=1209b';
+import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1209b';
+
+/* ---------- 音效（手機）：第一次點畫面就解鎖 ---------- */
+let AC=null, sndOn=false, flatOsc=null;
+const chip=document.getElementById('sndChip');
+function paintChip(){ chip.textContent = sndOn ? '🔊 警報音效：開（點一下關閉）' : '🔇 點一下開啟警報音效'; chip.classList.toggle('on',sndOn); }
+function unlockAudio(){
+  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state!=='running') AC.resume();
+    const b=AC.createBuffer(1,1,22050), src=AC.createBufferSource(); src.buffer=b; src.connect(AC.destination); src.start(0);
+    return true;
+  }catch(e){ return false; }
+}
+let firstTap=true;
+document.addEventListener('pointerdown',e=>{ if(e.target===chip) return; if(firstTap){ firstTap=false; if(unlockAudio()){ sndOn=true; paintChip(); } } else unlockAudio(); },{passive:true});
+chip.addEventListener('click',()=>{ firstTap=false; if(sndOn){ sndOn=false; flat(false); } else { sndOn=unlockAudio(); } paintChip(); });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && AC && AC.state!=='running') AC.resume(); });
+function tone(f,d=.12,v=.07,type='square',when=0){
+  if(!sndOn||!AC) return;
+  try{ const o=AC.createOscillator(), g=AC.createGain(), t0=AC.currentTime+when; o.type=type; o.frequency.value=f;
+    g.gain.setValueAtTime(v,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+d); o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+d+.02); }catch(e){}
+}
+function flat(on){
+  if(on && sndOn && AC && !flatOsc){ try{ const o=AC.createOscillator(), g=AC.createGain(); o.type='square'; o.frequency.value=880; g.gain.value=.045; o.connect(g); g.connect(AC.destination); o.start(); flatOsc={o,g}; }catch(e){} }
+  if(!on && flatOsc){ try{ flatOsc.o.stop(); }catch(e){} flatOsc=null; }
+}
+
+/* ---------- 病人 Monitor（手機） ---------- */
+const sev=makeSev(); let vitK=null, monOn=false;
+const mon=document.getElementById('mon'), flash=document.getElementById('alarmFlash');
+const cE=document.getElementById('mEcg'), cP=document.getElementById('mPl');
+const MS={ph:0,pp:0,x:0,pe:null,pq:null,lastAl:0,lastNum:0};
+function sizeMon(){ const dp=window.devicePixelRatio||1; for(const c of [cE,cP]){ c.width=Math.max(10,c.clientWidth*dp); c.height=Math.max(10,c.clientHeight*dp); c.getContext('2d').clearRect(0,0,c.width,c.height); } MS.x=0; MS.pe=MS.pq=null; }
+window.addEventListener('resize',sizeMon);
+function setMon(st){
+  const v=st.vit && st.status!=='show' ? st.vit : null;
+  if(!v){ if(monOn){ monOn=false; mon.classList.remove('on','alarm','crit'); flash.className=''; flat(false); } vitK=null; return; }
+  if(v.k!==vitK){ vitK=v.k; sev.set(v); }
+  if(!monOn){ monOn=true; mon.classList.add('on'); requestAnimationFrame(()=>{ sizeMon(); }); }
+}
+let lastT=performance.now();
+function monLoop(now){
+  const dt=Math.min(.05,(now-lastT)/1000); lastT=now;
+  if(monOn){
+    const s=sev.now(), x=sevToVitals(s,now/1000), dp=window.devicePixelRatio||1;
+    // 數字（每 0.25 秒更新）
+    if(now-MS.lastNum>250){ MS.lastNum=now;
+      const as=x.rhythm==='asys';
+      document.getElementById('mHR').textContent=as?'0':Math.round(x.hr);
+      document.getElementById('mSp').textContent=x.spo2==null?'--':Math.round(x.spo2);
+      document.getElementById('mBP').textContent=as?'--/--':`${Math.round(x.sbp)}/${Math.round(x.dbp)}`;
+      document.getElementById('mRR').textContent=Math.round(x.rr);
+      document.getElementById('mHRb').classList.toggle('bad',x.hr>110||x.hr<50);
+      document.getElementById('mSpb').classList.toggle('bad',x.spo2==null||x.spo2<92);
+      document.getElementById('mBPb').classList.toggle('bad',as||x.sbp<90);
+      document.getElementById('mRRb').classList.toggle('bad',x.rr>24||x.rr<8);
+      document.getElementById('mAl').textContent= as?'🚨 ASYSTOLE': x.rhythm==='vt'?'🚨 V-TACH': x.level>=2?'🚨 危急': x.level>=1?'⚠️ 警報':'';
+      mon.classList.toggle('alarm',x.level>=1&&x.level<3); mon.classList.toggle('crit',x.level>=3);
+      flash.className = x.level>=3?'on crit': x.level>=2?'on':'';
+    }
+    // 警報聲
+    const ts=now/1000;
+    if(x.rhythm==='asys'){ flat(true); }
+    else { flat(false);
+      if(x.level>=2 && ts-MS.lastAl>2.4){ MS.lastAl=ts; [0,.18,.36,.8,.98].forEach(w=>tone(988,.13,.07,'square',w)); if(navigator.vibrate) navigator.vibrate([200,80,200,80,200]); }
+      else if(x.level===1 && ts-MS.lastAl>4){ MS.lastAl=ts; [0,.22,.44].forEach(w=>tone(698,.15,.06,'square',w)); if(navigator.vibrate) navigator.vibrate([150,100,150]); }
+    }
+    // 波形
+    const gE=cE.getContext('2d'), gP=cP.getContext('2d'), W=cE.width, HE=cE.height, HP=cP.height, sub=3;
+    for(let i=0;i<sub;i++){
+      const d=dt/sub, prevPh=MS.ph; MS.ph=(MS.ph+d*Math.max(0,x.hr)/60)%1; MS.pp=(MS.pp+d*Math.max(0,x.hr)/60)%1;
+      if(x.rhythm!=='asys' && prevPh<.22 && MS.ph>=.22) tone(300+(x.spo2||60)*5,.06,.035,'sine');
+      const e=ecgVal(MS.ph,x.rhythm)+(x.rhythm==='asys'?(Math.random()-.5)*.03:0);
+      const ye=HE*.78-e*HE*.62, pa=x.rhythm==='asys'?0:Math.max(.15,1-s*.8), yp=HP*.9-plethVal(MS.pp)*HP*.75*pa;
+      const nx=MS.x+95*dp*d;
+      gE.clearRect(MS.x+1,0,12*dp,HE); gP.clearRect(MS.x+1,0,12*dp,HP);
+      if(nx>W){ MS.x=0; MS.pe=MS.pq=null; continue; }
+      if(MS.pe!=null){ gE.strokeStyle='#3ef08a'; gE.lineWidth=2*dp; gE.beginPath(); gE.moveTo(MS.x,MS.pe); gE.lineTo(nx,ye); gE.stroke();
+        gP.strokeStyle='#3fd6f2'; gP.lineWidth=1.6*dp; gP.beginPath(); gP.moveTo(MS.x,MS.pq); gP.lineTo(nx,yp); gP.stroke(); }
+      MS.x=nx; MS.pe=ye; MS.pq=yp;
+    }
+  }
+  requestAnimationFrame(monLoop);
+}
+requestAnimationFrame(monLoop);
+let viewKey='';
+let stage=null, shownImg=null, showQ=Promise.resolve();
+function handleShow(st){
+  const w=document.getElementById('showWrap');
+  if(st.status==='show' && st.img){
+    w.classList.add('on'); if(!stage) stage=createStage(document.getElementById('showBox'));
+    document.getElementById('showCap').textContent=st.caption||'';
+    if(st.img!==shownImg){ const prev=shownImg; shownImg=st.img;
+      showQ=showQ.then(()=> prev && st.fx==='glitch' ? (navigator.vibrate&&navigator.vibrate([60,40,120]), glitchTo(stage,st.img)) : showImage(stage,st.img)).catch(e=>console.error(e)); }
+  } else { w.classList.remove('on'); shownImg=null; }
+}
+
+const main = document.getElementById('main');
+const conn = document.getElementById('conn');
+let api=null, state={status:'idle'}, myVote={}, tick=null;
+
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function getMine(){ try{ return JSON.parse(sessionStorage.getItem('ane_my_votes')||'{}'); }catch(e){ return {}; } }
+function saveMine(){ try{ sessionStorage.setItem('ane_my_votes', JSON.stringify(myVote)); }catch(e){} }
+myVote = getMine();
+
+function render(){
+  handleShow(state);
+  setMon(state);
+  const st=state;
+  const key=[st.status,st.round,st.result,st.tie,(st.options||[]).join('|')].join('#');
+  if(key===viewKey) return;          // 只有生命徵象更新：不要重畫投票按鈕
+  viewKey=key;
+  clearInterval(tick);
+  if(st.status==='open' && Array.isArray(st.options)){
+    const mine=myVote[st.round];
+    main.innerHTML = `
+      <div class="q"><div class="kind">${st.kind==='dir'?'🧭 下一步要去哪裡？':'❓ 選一個答案'}</div><div class="title">${esc(st.title)}</div></div>
+      <div class="timer"><div class="bar"><i id="tb"></i></div><div class="sec" id="ts">--</div></div>
+      <div class="opts ${mine?'voted':''}" id="opts">
+        ${st.options.map((o,i)=>`<button class="opt o${i+1} ${mine===i+1?'mine':''}" data-c="${i+1}"><span class="n">${MK(i)}</span><span>${esc(o)}</span></button>`).join('')}
+      </div>
+      <div class="note" id="note">${mine?`✅ 已投 ${MK(mine-1)}，時間內可以改投`:'點一個選項就完成投票'}</div>`;
+    document.getElementById('opts').addEventListener('click', onPick);
+    const total = Math.max(1,(st.seconds||30));
+    const upd=()=>{
+      const left=Math.max(0,(st.endsAt||0)-Date.now())/1000;
+      const s=document.getElementById('ts'), b=document.getElementById('tb');
+      if(s) s.textContent=Math.ceil(left)+'s';
+      if(b) b.style.width=Math.min(100,left/total*100)+'%';
+    };
+    upd(); tick=setInterval(upd,250);
+  } else if(st.status==='closed' && Array.isArray(st.options)){
+    const w=st.result, mine=myVote[st.round];
+    main.innerHTML = `<div class="result">
+      <div class="lbl">投票結果</div>
+      <div class="win o${w||1}">${w?`${MK(w-1)} ${esc(st.options[w-1])}`:'—'}</div>
+      ${st.tie?'<div class="mine">🎲 平手！抽籤決定</div>':''}
+      ${st.answer ? `<div class="mine">✔ 正解：${MK(st.answer-1)} ${esc(st.options[st.answer-1])}</div>` : ''}
+      <div class="mine">${!mine ? '這題你沒有投票' : st.answer ? (mine===st.answer?'🎉 你答對了！':'你選的是 '+MK(mine-1)) : (mine===w?'🎉 你跟大家選的一樣！':'你投的是 '+MK(mine-1))}</div>
+      ${Array.isArray(st.explain) ? `<div class="exl">${st.explain.map((g,i)=>`<div class="${st.answer===i+1?'ok':''}"><b>${MK(i)}</b> ${esc(st.options[i])}<br><span>→ ${esc(g)}</span></div>`).join('')}</div>` : ''}
+      <div class="lbl" style="margin-top:14px">看大螢幕，等下一題…</div></div>`;
+  } else if(st.status==='alarm'){
+    main.innerHTML = `<div class="alarmbig"><div class="ic">🚨</div><b>病人狀況不穩！</b><div style="color:#cfd8e1">Vital signs 劇烈變化……看大螢幕</div></div>`;
+  } else {
+    main.innerHTML = `<div class="wait"><div class="big">🎮</div><b>等待下一題…</b><div>請保持這個頁面開著<br>題目出來時會自動跳出來</div></div>`;
+  }
+}
+
+async function onPick(e){
+  const b=e.target.closest('.opt'); if(!b) return;
+  const c=+b.dataset.c, st=state;
+  if(st.status!=='open' || Date.now()>(st.endsAt||0)+1500) return;
+  const prev=myVote[st.round];
+  myVote[st.round]=c; saveMine();
+  document.getElementById('opts').classList.add('voted');
+  document.querySelectorAll('.opt').forEach(x=>x.classList.toggle('mine', +x.dataset.c===c));
+  const note=document.getElementById('note'); note.className='note'; note.textContent='送出中…';
+  try{ await api.vote(st.round,c); note.textContent=`✅ 已投 ${MK(c-1)}，時間內可以改投`; if(navigator.vibrate) navigator.vibrate(30); }
+  catch(err){
+    console.error(err);
+    if(prev) myVote[st.round]=prev; else delete myVote[st.round]; saveMine();
+    note.className='note err'; note.textContent='❌ 沒有送出（可能已經截止），請再試一次';
+  }
+}
+
+(async()=>{
+  try{
+    api = await connect();
+    conn.textContent = IS_DEMO ? '🧪 Demo 模式（只限同一台電腦）' : '🟢 已連線';
+    api.onState(st=>{ state=st||{status:'idle'}; render(); }, ()=>{ conn.textContent='⚠️ 連線有問題，請重新整理頁面'; });
+  }catch(e){
+    console.error(e); conn.textContent='⚠️ 連不上投票系統，請重新整理頁面';
+  }
+})();
+</script>
+</body>
+</html>
