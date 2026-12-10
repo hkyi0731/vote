@@ -303,7 +303,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 /* =================== VOTE BACKEND =================== */
 let api=null, backendMode='offline';
 try{
-  const m = await import('./common.js?v=1209e');
+  const m = await import('./common.js?v=1211a');
   api = await m.connect();
   backendMode = api.mode;
 }catch(e){ console.warn('投票系統未連線，改用主持人手動選',e); api=null; }
@@ -336,7 +336,7 @@ $('sndBtn').onclick=()=>{ sound=!sound; $('sndBtn').textContent=sound?'🔊':'�
 $('fsBtn').onclick=()=>{ try{ document.fullscreenElement? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){} };
 
 /* =================== QR =================== */
-const voteUrl = new URL('index.html?v=1209e', location.href).href;
+const voteUrl = new URL('index.html?v=1211a', location.href).href;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent=voteUrl; } }
 function showQR(){ makeQR($('qrBig'),600); $('qrUrl').textContent=voteUrl; $('qrOv').classList.add('on'); }
 $('qrBtn').onclick=showQR; $('qrBtn2').onclick=showQR;
@@ -501,6 +501,10 @@ const LOOKS={
   surgeon:{top:'#3f8f6a',inner:'#3f8f6a',pants:'#3f8f6a',shoes:'#e8e8e8',hair:'#2a1d14',cap:'#2f7a5a',mask:true},
   scrub:{top:'#2f6f9f',inner:'#2f6f9f',pants:'#2f6f9f',shoes:'#e8e8e8',hair:'#2a1d14',hairStyle:'bun',cap:'#ff9ec0',mask:true},
 };
+// 第一世代：立勛；第二世代：培文
+let GEN=1;
+const HERO={1:{name:'立勛',look:null},2:{name:'培文',look:{coat:'#f4f6f8',inner:'#3b4fd8',pants:'#2a3570',shoes:'#e8e8e8',hair:'#5a3a22',glasses:true,cap:'#ffb347'}}};
+function setHero(g){ GEN=g; if(!HERO[1].look) HERO[1].look=LOOKS.me; LOOKS.me=HERO[g].look; NAMES.me=HERO[g].name; }
 const NAMES={me:'立勛',aunt:'病人家屬（阿姨）',kid:'家屬的小孩',oldman:'等候的阿伯',nurse:'護理師',elf:'精靈掛號員',surgeon:'外科醫師',scrub:'刷手護理師',patient:'病人',junior:'學弟',attending:'主治（LINE）',phone:'📞 電話'};
 function npcAt(r,c){ return NPCS.find(n=>!n.hidden && Math.round(n.r)===r && Math.round(n.c)===c); }
 function walkable(r,c){
@@ -990,7 +994,7 @@ function render(){
   if(M.id==='or' && XFER){ const k=Math.min(1,(t-XFER.t0)/XFER.dur), e=k*k*(3-2*k);
     ents.push({y:99*T,draw:()=>drawPatientBlock(XFER.from.x+(XFER.to.x-XFER.from.x)*e, XFER.from.y+(XFER.to.y-XFER.from.y)*e-Math.sin(Math.PI*k)*10,false)}); }
   ents.push({y:py,draw:()=>drawHuman((px+8)*2,(py+T)*2-2,P.dance>0?(Math.sin(t*9)>0?'left':'right'):P.dir,P.moving?P.walk:null,LOOKS.me,{dance:P.dance>0})});
-  if(!bubbles.some(b=>b.who==='me') && !(CART.on&&cartHere()&&CART.dir==='up')) label('立勛',px+8,py-21,{size:5.5,bg:'rgba(14,30,22,.8)',col:'#bff5d4'});
+  if(!bubbles.some(b=>b.who==='me') && !(CART.on&&cartHere()&&CART.dir==='up')) label(NAMES.me,px+8,py-21,{size:5.5,bg:'rgba(14,30,22,.8)',col:GEN===2?'#ffd98a':'#bff5d4'});
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
   if(M.id==='or'){ // 無影燈
     const cx=10*T+8;
@@ -1299,14 +1303,25 @@ async function parkBed(){
     },
     onReveal:(win)=>{ sevSet(win===4?.3:.06); }});
   mode='walk';
-  await actButton('🎬 結束這一幕');
+  await actButton('◀◀ 倒轉');
   mode='busy';
   await sevStop();
-  return sceneEnd('🎬 第三場結束','（下一場製作中……）');
+  await rewind(null,()=>setHero(2));        // 整段倒帶，落地瞬間換成培文
+  return nextGen();
+}
+async function nextGen(){
+  buildMaps(); recReset();
+  if(api && api.isHost()){ try{ await api.setState({status:'idle',vit:null}); }catch(e){} }
+  loadMap('outside',10,10,'up');
+  showBanner('🔁 第二世代：培文');
+  await wait(2600);
+  showBanner('🌙 中國醫藥大學附設醫院');
+  await wait(400);
+  mode='walk';
 }
 
 /* ---------- 惡化程度（大螢幕控制，同步到手機） ---------- */
-let MON=null; import('./monitor.js?v=1209e').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
+let MON=null; import('./monitor.js?v=1211a').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
 const SEV={base:0,rate:0,at:performance.now(),k:0};
 function sevNow(){ return Math.min(1.05,Math.max(0,SEV.base+SEV.rate*(performance.now()-SEV.at)/1000)); }
 async function sevSet(rate,s=null,push=true){
@@ -1568,10 +1583,10 @@ function bigBang(who='aunt',label='▶ 開始投票'){
 }
 
 /* =================== 照片展示（A → 故障 → B） =================== */
-let FX=null; import('./showfx.js?v=1209e').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
+let FX=null; import('./showfx.js?v=1211a').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
 let photoStage=null;
 // 照片加版本號，避免手機／瀏覽器一直顯示舊照片（換照片後把 PHOTO_V 改掉即可）
-const PHOTO_V='1209e';
+const PHOTO_V='1211a';
 const bustImg=s=>(!s||/[?]|^(data:|blob:)/.test(s))? s : s+'?v='+PHOTO_V;
 async function photoScene(a,b,caption=''){
   if(!FX) return;
@@ -1645,12 +1660,14 @@ function rewindSoundStop(){
   try{ s.g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.15); setTimeout(()=>{ try{s.noise.stop();s.o.stop();s.lfo.stop();}catch(e){} },250); }catch(e){}
   beep(90,.25,.12,'square');
 }
-function rewind(seconds){
+function rewind(seconds,onLand){
   return new Promise(res=>{
     REC.on=false;
     const H=REC.hist; if(H.length<2){ res(); return; }
     // hide everything that sits on top
     ['voteOv','skitOv','endOv','qrOv','exOv'].forEach(id=>$(id).classList.remove('on'));
+    $('actBar').classList.remove('on'); vitalsHide();
+    if(api && api.isHost()){ try{ api.setState({status:'rewind',vit:null}); }catch(e){} }
     $('dlg').classList.remove('on'); dlgState=null; showHint(''); bubbles=[]; ringing=false;
     document.body.classList.remove('voting');
     const total=H[H.length-1].t;
@@ -1666,15 +1683,14 @@ function rewind(seconds){
       if(s.map && (!M || M.id!==s.map)){ M=MAPS[s.map]; grid=M.G; NPCS=M.npcs; }
       P.r=s.r; P.c=s.c; P.fr=s.fr; P.fc=s.fc; P.t=s.pt; P.dir=s.dir; P.moving=s.mv; P.walk=s.walk;
       if(s.cart) Object.assign(CART,s.cart); OR_PATIENT=!!s.orp; XFER=null; if(VIT.sevOn){ VIT.sevOn=false; flatTone(false); $('alarmFx').className=''; }
-      if(s.v){ if(!VIT.on){ VIT.on=true; document.body.classList.add('vitals'); $('vitals').classList.add('on'); } VIT.drift={}; VIT.target=null; Object.assign(VIT.v,s.v); }
-      else if(VIT.on) vitalsHide();
+
       // 倒著閃過剛剛的對話
       let ev=null; for(let i=REC.dlg.length-1;i>=0;i--){ if(REC.dlg[i].t<=s.t){ ev=REC.dlg[i]; break; } }
       if(ev && s.t-ev.t<2.5){
         if(ev!==lastDlg){ lastDlg=ev; $('dlgN').textContent=NAMES[ev.sp]||ev.sp; drawPortrait(ev.sp); $('dlgT').textContent=Array.from(ev.text).reverse().join(''); }
         $('dlg').classList.add('on');
       } else $('dlg').classList.remove('on');
-      $('vhsClock').textContent=fakeClock(s.t/total);
+      { const sec=Math.floor(s.t); $('vhsClock').textContent=`⏱ ${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; }
       const sp=Math.sin(Math.PI*k); rewindSoundSet(sp);
       $('wrap').style.transform=`translateX(${(Math.random()-.5)*6*sp}px)`;
       if(k<1){ requestAnimationFrame(frame); return; }
@@ -1682,6 +1698,7 @@ function rewind(seconds){
       $('wrap').style.transform=''; $('dlg').classList.remove('on'); vitalsHide();
       rewindSoundStop();
       resetCart(); OR_PATIENT=false; STAGE=1;
+      if(onLand) onLand();
       loadMap('outside',10,10,'up');
       $('vhs').classList.add('flash');
       setTimeout(()=>{ $('vhs').classList.remove('on','flash'); document.body.classList.remove('rewinding'); mode='busy'; res(); },700);
@@ -1704,7 +1721,7 @@ async function loopBack(){
 }
 // 排練用：主持人按 Shift + R 可以隨時試看倒轉（只在自由走動時有效）
 document.addEventListener('keydown',e=>{
-  if(e.key==='R' && e.shiftKey && mode==='walk' && REC.hist.length>30){ run(async()=>{ await rewind(); await loopBack(); }); }
+  if(e.key==='R' && e.shiftKey && mode==='walk' && REC.hist.length>30){ run(async()=>{ await rewind(null,()=>setHero(2)); await nextGen(); }); }
 });
 
 /* =================== VITALS HUD（即時生命徵象） =================== */
@@ -1786,7 +1803,7 @@ function vitalsTick(dt){
 }
 function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
 function restart(){
-  held=null; P.dance=0; buildMaps(); vitalsHide(); recReset();
+  held=null; P.dance=0; setHero(1); buildMaps(); vitalsHide(); recReset();
   if(api && api.isHost()){ try{ api.setState({status:'idle',vit:null}); }catch(e){} }
   $('fade').classList.add('on');
   run(intro);
