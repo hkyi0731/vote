@@ -27,12 +27,14 @@ function demoBackend(){
   const ch = ('BroadcastChannel' in window) ? new BroadcastChannel('ane-vote-demo') : null;
   const get=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } };
   const set=(k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
-  const stateCbs=[], voteCbs=[];
+  const stateCbs=[], voteCbs=[], tapCbs=[];
   function fire(){
     const st=get('ane_demo_state',{status:'idle'});
     stateCbs.forEach(f=>f(st));
     const all=Object.values(get('ane_demo_votes',{}));
     voteCbs.forEach(e=>e.cb(tally(all,e.round)));
+    const taps=Object.values(get('ane_demo_taps',{}));
+    tapCbs.forEach(e=>e.cb(taps.filter(x=>x.round===e.round)));
   }
   function changed(){ if(ch) ch.postMessage(1); fire(); }
   if(ch) ch.onmessage=fire;
@@ -59,6 +61,16 @@ function demoBackend(){
         v[round+'_bot'+(base+i)]={round,choice:c};
       }
       set('ane_demo_votes',v); changed();
+    },
+    async tap(round, c, dev=DEVICE){
+      const st=get('ane_demo_state',{});
+      if(st.status!=='steer' || st.round!==round) throw new Error('已結束');
+      const v=get('ane_demo_taps',{}); v[round+'_'+dev]={round,...c}; set('ane_demo_taps',v); changed();
+    },
+    onTaps(round, cb){
+      const e={round,cb}; tapCbs.push(e);
+      cb(Object.values(get('ane_demo_taps',{})).filter(x=>x.round===round));
+      return ()=>{ const i=tapCbs.indexOf(e); if(i>=0) tapCbs.splice(i,1); };
     },
     async signIn(){}, onAuth(cb){ cb({email:'demo'}); }, isHost(){ return true; },
   };
@@ -93,12 +105,20 @@ async function firebaseBackend(cfg){
       window.addEventListener('online',wake);
       window.addEventListener('focus',wake);
       window.addEventListener('pageshow',e=>{ if(e.persisted) location.reload(); });
-      setInterval(()=>{ if(document.visibilityState==='visible') pull(); },20000);
+      setInterval(()=>{ if(document.visibilityState==='visible') pull(); },60000);
       return ()=>unsub && unsub();
     },
     setState(patch){ return F.setDoc(stateRef, patch, {merge:true}); },
     vote(round, choice){
       return F.setDoc(F.doc(db,'votes',`${round}_${DEVICE}`), {round, choice, t:F.serverTimestamp()});
+    },
+    // 插管遊戲：每支手機一份「累計點擊數」，每 1.5 秒更新一次（不會每點一下就寫一次）
+    tap(round, c){
+      return F.setDoc(F.doc(db,'taps',`${round}_${DEVICE}`), {round, u:c.u|0, d:c.d|0, l:c.l|0, r:c.r|0, f:c.f|0, t:F.serverTimestamp()});
+    },
+    onTaps(round, cb){
+      const q = F.query(F.collection(db,'taps'), F.where('round','==',round));
+      return F.onSnapshot(q, snap=>{ const list=[]; snap.forEach(d=>list.push(d.data())); cb(list); }, e=>console.error(e));
     },
     onVotes(round, cb){
       const q = F.query(F.collection(db,'votes'), F.where('round','==',round));

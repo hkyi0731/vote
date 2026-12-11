@@ -21,6 +21,17 @@ button{font-family:inherit;cursor:pointer}
 .tbtn{background:#1b2747;border:1px solid #3a4766;color:#fff;border-radius:8px;padding:4px 10px;font-size:13px;white-space:nowrap}
 #stage{position:fixed;top:40px;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
 #wrap{position:relative}
+body.view #top,body.view #title,body.view #actBar,body.view #vitals,body.view #pad,body.view #hint,body.view .ov,body.view #photoOv,
+body.view #alarmFx,body.view #alarmTxt,body.view #tbcOv,body.view #qrCorner,body.view #r1Ov{display:none!important}
+body.view #stage{top:0}
+body.view #gclock{font-size:13px;padding:1px 6px;left:4px;top:4px}
+body.view #gclock .face{width:20px;height:20px}
+body.view #banner{font-size:16px}
+#r1Ov{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6)}
+#r1Ov.on{display:flex}
+#r1Ov .cd{background:linear-gradient(#173526,#0c1c14);border:3px solid var(--gold);border-radius:18px;padding:28px 40px;min-width:min(640px,80vw);text-align:center}
+#r1Ov h3{font-size:clamp(30px,4vw,60px);color:var(--gold2);font-weight:900}
+#r1Ov p{font-size:clamp(18px,2.2vw,32px);color:#e8f2ec;margin:14px 0 22px;line-height:1.6}
 #tbcOv{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;flex-direction:column;gap:2.2vh;text-align:center;padding:4vw;
   background:radial-gradient(ellipse at center,rgba(20,60,40,.88),rgba(0,0,0,.96));opacity:0;transition:opacity 1.2s}
 #tbcOv.on{display:flex}
@@ -233,6 +244,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 <canvas id="doorFx"></canvas>
 <div id="photoOv"><div id="photoBox"></div><div id="photoBar"><button class="gbtn" id="photoBtn">⚡ 變成 B</button></div></div>
 <div id="bang"><div class="bb">!</div></div>
+<div id="r1Ov"><div class="cd"><h3 id="r1N"></h3><p id="r1T"></p><button class="gbtn" id="r1Go">關閉</button></div></div>
 <div id="alarmFx"></div><div id="alarmTxt">🚨 病人危急 🚨</div>
 <div id="actBar"><button class="gbtn" id="actGo">▶ 開始投票</button></div>
 <div id="vhs"><div class="scan"></div><div class="trk"></div><div class="rw">◀◀ REWIND</div><div class="clk" id="vhsClock">AM 07:20</div><div class="play">PLAY ▶</div></div>
@@ -320,12 +332,15 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 <script src="config.js" onerror="window.__noCfg=true"></script>
 <script type="module">
 /* =================== VOTE BACKEND =================== */
+// ?view=1：觀眾手機上的「觀看版」，畫面由大螢幕同步過來，不自己連線
+const VIEW=new URLSearchParams(location.search).has('view');
+if(VIEW) document.body.classList.add('view');
 let api=null, backendMode='offline';
-try{
-  const m = await import('./common.js?v=1211l');
+if(!VIEW){ try{
+  const m = await import('./common.js?v=1211n');
   api = await m.connect();
   backendMode = api.mode;
-}catch(e){ console.warn('投票系統未連線，改用主持人手動選',e); api=null; }
+}catch(e){ console.warn('投票系統未連線，改用主持人手動選',e); api=null; } }
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function gateOK(){ return !api || api.mode!=='firebase' || api.isHost(); }
@@ -348,14 +363,14 @@ $('loginBtn').onclick=async()=>{ try{ await api.signIn(); }catch(e){ alertBox('�
 function alertBox(t){ showHint(t,4000); }
 
 /* =================== AUDIO =================== */
-let actx=null, sound=true;
+let actx=null, sound=!VIEW;   // 觀看版不出聲（聲音由手機頁面負責）
 function beep(f=880,d=.1,v=.05,type='square'){ if(!sound) return; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume();
   const o=actx.createOscillator(),g=actx.createGain(); o.type=type; o.frequency.value=f; g.gain.value=v; o.connect(g); g.connect(actx.destination); o.start(); g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d); o.stop(actx.currentTime+d+.02);}catch(e){} }
 $('sndBtn').onclick=()=>{ sound=!sound; $('sndBtn').textContent=sound?'🔊':'🔇'; };
 $('fsBtn').onclick=()=>{ try{ document.fullscreenElement? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){} };
 
 /* =================== QR =================== */
-const voteUrl = new URL('index.html?v=1211l', location.href).href;
+const voteUrl = new URL('index.html?v=1211n', location.href).href;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent=voteUrl; } }
 function showQR(){ makeQR($('qrBig'),600); $('qrUrl').textContent=voteUrl; $('qrOv').classList.add('on'); }
 $('qrBtn').onclick=showQR; $('qrBtn2').onclick=showQR;
@@ -384,7 +399,8 @@ function buildMaps(){
     fillR(G,0,3,4,16,'H'); G[4][9]='E'; G[4][10]='E';
     fillR(G,5,9,11,10,'p');
     [[5,2],[7,3],[9,2],[5,17],[7,16],[9,17],[8,6],[6,13],[10,5],[10,14],[6,5],[9,12]].forEach(([r,c])=>G[r][c]='M');
-    MAPS.outside={id:'outside',G,dark:.5,flies:30,npcs:[],trigs:[],
+    MAPS.outside={id:'outside',G,dark:.5,flies:30,
+      npcs:[[6,4],[6,7],[6,12],[6,15]].map(([r,c],i)=>({id:'st'+i,r,c,dir:'down',look:'r1_'+i,kind:'standee',r1:i,tag:R1S[i].name})),trigs:[],
       labels:[{t:'🌿 正門入口 🌿',r:3.3,c:10,size:7}]};
   }
   { // 醫院大廳
@@ -498,12 +514,28 @@ function cartArrive(){
   if(M.id==='or' && STAGE<3 && [[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>tileAt(CART.r+a,CART.c+b)==='U')){ held=null; run(transferPatient); }
   if(M.id==='pacu' && STAGE>=3 && CART.r===2 && CART.c>=10 && CART.c<=12){ held=null; run(parkBed); }
 }
+const PUB={last:0,timer:null,ev:null,n:0,pos:''};
+function viewSnap(){
+  return {map:M?M.id:null,r:P.r,c:P.c,dir:P.dir,gen:GEN,door:doorOpen,stage:STAGE,orp:!!OR_PATIENT,
+    cart:{m:CART.map||null,r:CART.r,c:CART.c,d:CART.dir,on:!!CART.on,p:!!CART.patient},
+    w:Math.round(WORLD.sec),dim:$('wrap').classList.contains('dim'),roam:!!(M&&M.id==='outside'),ev:PUB.ev};
+}
+function pubView(evName,arg){
+  if(VIEW || !api || !api.isHost()) return;
+  if(mode==='rewind' && !evName) return;
+  if(evName){ PUB.n++; PUB.ev={id:PUB.n+'_'+Date.now().toString(36),n:evName,a:arg??null}; }
+  const doIt=()=>{ PUB.timer=null; PUB.last=performance.now(); PUB.pos=M?M.id+P.r+','+P.c:''; api.setState({view:viewSnap()}).catch(e=>console.error(e)); };
+  if(evName){ clearTimeout(PUB.timer); PUB.timer=null; doIt(); return; }
+  const since=performance.now()-PUB.last;
+  if(since>600) doIt(); else if(!PUB.timer) PUB.timer=setTimeout(doIt,600-since);
+}
 function loadMap(id,r,c,dir){
   M=MAPS[id]; grid=M.G; NPCS=M.npcs; TRIG=M.trigs;
   Object.assign(P,{r,c,fr:r,fc:c,t:1,moving:false}); if(dir) P.dir=dir;
   autoPath=null; autoDone=null;
   flies=Array.from({length:M.flies},()=>({x:Math.random()*VW,y:Math.random()*VH*.95,ph:Math.random()*6.28,sp:.4+Math.random()*.8}));
   sparks=[];
+  if(!VIEW) pubView();
 }
 function tileAt(r,c){ return (r<0||c<0||r>=ROWS||c>=COLS)? 'w' : grid[r][c]; }
 
@@ -518,6 +550,10 @@ const LOOKS={
   patient:{top:'#9fc3e0',pants:'#9fc3e0',hair:'#3a2a20'},
   junior:{coat:'#f4f6f8',inner:'#2bb3c9',pants:'#1f6f8b',hair:'#3a2a1a',glasses:true},
   attending:{coat:'#f4f6f8',inner:'#334',pants:'#333',hair:'#777',glasses:true},
+  r1_0:{coat:'#f4f6f8',inner:'#2bb3c9',pants:'#1f6f8b',shoes:'#e8e8e8',hair:'#1f1610',cap:'#3ef08a'},
+  r1_1:{coat:'#f4f6f8',inner:'#3b4fd8',pants:'#2a3570',shoes:'#e8e8e8',hair:'#5a3a22',glasses:true,cap:'#ffb347'},
+  r1_2:{coat:'#f4f6f8',inner:'#e05a8a',pants:'#5a2a48',shoes:'#e8e8e8',hair:'#2a1d14',hairStyle:'long',cap:'#ff9ec0'},
+  r1_3:{coat:'#f4f6f8',inner:'#e0a03a',pants:'#5a4020',shoes:'#e8e8e8',hair:'#3a2a1a',cap:'#7af5ff'},
   surgeon:{top:'#3f8f6a',inner:'#3f8f6a',pants:'#3f8f6a',shoes:'#e8e8e8',hair:'#2a1d14',cap:'#2f7a5a',mask:true},
   scrub:{top:'#2f6f9f',inner:'#2f6f9f',pants:'#2f6f9f',shoes:'#e8e8e8',hair:'#2a1d14',hairStyle:'bun',cap:'#ff9ec0',mask:true},
 };
@@ -525,6 +561,14 @@ const LOOKS={
 let GEN=1;
 const HERO={1:{name:'立勛',look:null},2:{name:'培文',look:{coat:'#f4f6f8',inner:'#3b4fd8',pants:'#2a3570',shoes:'#e8e8e8',hair:'#5a3a22',glasses:true,cap:'#ffb347'}}};
 function setHero(g){ GEN=g; if(!HERO[1].look) HERO[1].look=LOOKS.me; LOOKS.me=HERO[g].look; NAMES.me=HERO[g].name; }
+/* 四位 R1：名字、立牌外觀、自我介紹（之後補上） */
+const R1S=[
+  {name:'立勛', intro:'（自我介紹之後補上）'},
+  {name:'培文', intro:'（自我介紹之後補上）'},
+  {name:'R1-3', intro:'（自我介紹之後補上）'},
+  {name:'R1-4', intro:'（自我介紹之後補上）'},
+];
+window.__R1S=R1S;
 const NAMES={me:'立勛',aunt:'病人家屬（阿姨）',kid:'家屬的小孩',oldman:'等候的阿伯',nurse:'護理師',elf:'精靈掛號員',surgeon:'外科醫師',scrub:'刷手護理師',patient:'病人',junior:'學弟',attending:'主治（LINE）',phone:'📞 電話'};
 function npcAt(r,c){ return NPCS.find(n=>!n.hidden && Math.round(n.r)===r && Math.round(n.c)===c); }
 function walkable(r,c){
@@ -577,6 +621,7 @@ let lastBump=0;
 function bumped(r,c){ // 撞到關著的門也會開門
   if(mode!=='walk' || !M) return;
   const now=performance.now(); if(now-lastBump<400) return; lastBump=now;
+  const sn=npcAt(r,c); if(sn && sn.kind==='standee'){ held=null; showR1(sn.r1); return; }
   if(M.id==='hall' && tileAt(r,c)==='D' && doorOpen<1 && P.r===3){ held=null; run(openWaitingDoor); }
   if(cartAt(r,c) && !CART.on){ tryGrab(); return; }
   if(M.id==='waiting' && tileAt(r,c)==='O'){ if(STAGE>=2){ held=null; run(goPacu); } return; }
@@ -585,9 +630,9 @@ function bumped(r,c){ // 撞到關著的門也會開門
 function update(dt){
   const pushing = CART.on && cartHere();
   if(P.moving){
-    P.t+=dt/(pushing?STEPC:STEP); P.walk+=dt*(pushing?7:10);
+    P.t+=dt/(P.tdur||(pushing?STEPC:STEP)); P.walk+=dt*(pushing?7:10);
     if(pushing && !CART.turning) CART.t=Math.min(1,P.t);
-    if(P.t>=1){ P.t=1; P.moving=false; if(pushing){ CART.t=1; cartArrive(); } onArrive(); }
+    if(P.t>=1){ P.t=1; P.moving=false; P.tdur=0; if(pushing){ CART.t=1; cartArrive(); } onArrive(); }
   }
   if(CART.turning){ CART.t+=dt/.22; if(CART.t>=1){ CART.t=1; CART.turning=false; cartArrive(); } }
   if(!P.moving && !CART.turning){
@@ -622,7 +667,7 @@ function onArrive(){
   if(CART.on && cartHere()) return;          // 推床中不觸發一般出口
   const ch=tileAt(P.r,P.c);
   if(M.id==='pacu' && ch==='e'){ held=null; run(()=>goMap('waiting',2,10,'down','🪑 手術室等候室')); return; }
-  if(M.id==='outside' && ch==='E'){ held=null; run(enterHospital); return; }
+  if(M.id==='outside' && ch==='E'){ if(VIEW){ roamReject(); return; } held=null; run(enterHospital); return; }
   if(M.id==='hall' && ch==='e'){ held=null; run(()=>goMap('outside',5,10,'down','🌙 中國醫藥大學附設醫院')); return; }
   if(M.id==='hall' && ch==='D'){ held=null; run(enterWaiting); return; }
   if(M.id==='hall' && P.r===3 && (P.c===9||P.c===10) && doorOpen<1){ held=null; run(openWaitingDoor); return; }
@@ -632,12 +677,12 @@ function onArrive(){
     if(t.area(P.r,P.c)){ if(t.once) t.done=true; held=null; run(t.fn); break; }
   }
 }
-async function run(fn){ mode='busy'; showHint(''); try{ await fn(); }catch(e){ console.error(e); } if(mode==='busy') mode='walk'; }
+async function run(fn){ if(VIEW) return; mode='busy'; showHint(''); try{ await fn(); }catch(e){ console.error(e); } if(mode==='busy') mode='walk'; }
 
 /* =================== TRANSITIONS =================== */
 function fadeTo(on){ $('fade').classList.toggle('on',on); return wait(460); }
 let bannerT=null;
-function showBanner(txt){ const b=$('banner'); b.textContent=txt; b.classList.add('on'); clearTimeout(bannerT); bannerT=setTimeout(()=>b.classList.remove('on'),2200); }
+function showBanner(txt){ if(!VIEW) pubView('bn',txt); const b=$('banner'); b.textContent=txt; b.classList.add('on'); clearTimeout(bannerT); bannerT=setTimeout(()=>b.classList.remove('on'),2200); }
 async function goMap(id,r,c,dir,title){
   chime([392,523]); await fadeTo(true); loadMap(id,r,c,dir); await wait(120); await fadeTo(false); if(title) showBanner(title);
 }
@@ -883,6 +928,13 @@ function drawCartBed(px,py,dir,o={}){
   R(ix,iy,1,16,'#c8d3da'); R(ix-2,iy,5,6,'rgba(190,235,255,.85)'); R(ix-1,iy+4,3,1,'#7af5ff');
   addGlow(ix,iy+3,6,[150,230,255],.35);
 }
+function drawStandee(n){   // 壓克力立牌：人＋木頭底座＋一點發光
+  const x=n.c*T, y=n.r*T;
+  R(x-1,y+13,18,4,'#6b4a2a'); R(x-1,y+13,18,1,'#a07a4a'); R(x+2,y+17,12,1,'rgba(0,0,0,.35)');
+  drawHuman((x+8)*2,(y+T)*2-6,'down',null,LOOKS[n.look]);
+  R(x-2,y-14,1,28,'rgba(220,255,240,.35)'); R(x+17,y-14,1,28,'rgba(220,255,240,.35)');
+  addGlow(x+8,y+4,12,[255,220,140],.18+.08*Math.sin(t*2+n.r1));
+}
 function drawPatientBlock(cx,cy,pillow){
   cx=Math.round(cx); cy=Math.round(cy);
   if(pillow) R(cx-5,cy-15,10,5,'#ffffff');
@@ -1002,7 +1054,8 @@ function render(){
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) drawTile(r,c,t);
   for(const lb of M.labels) label(lb.t,lb.c*T,lb.r*T,{size:lb.size||7,bg:'rgba(14,30,22,.88)',col:'#f3cf6b'});
   // entities sorted by y
-  const ents=NPCS.filter(n=>!n.hidden).map(n=>({y:n.r*T,draw:()=> n.kind==='bed' ? drawBed(n.c*T,n.r*T,n.dir) : n.kind==='pbed' ? drawCartBed(n.c*T,n.r*T,'up',{hair:n.hair}) : drawHuman((n.c*T+8)*2,(n.r*T+T)*2-2,n.dir,n.walk??null,LOOKS[n.look])}));
+  for(const n of NPCS) if(!n.hidden && n.tag) label(n.tag,n.c*T+8,n.r*T-21,{size:5,bg:n.kind==='standee'?'rgba(60,40,10,.85)':'rgba(14,30,22,.8)',col:n.kind==='standee'?'#ffe58f':'#bff5d4'});
+  const ents=NPCS.filter(n=>!n.hidden).map(n=>({y:n.r*T,draw:()=> n.kind==='standee' ? drawStandee(n) : n.kind==='bed' ? drawBed(n.c*T,n.r*T,n.dir) : n.kind==='pbed' ? drawCartBed(n.c*T,n.r*T,'up',{hair:n.hair}) : drawHuman((n.c*T+8)*2,(n.r*T+T)*2-2,n.dir,n.walk??null,LOOKS[n.look])}));
   const py=(P.fr+(P.r-P.fr)*P.t)*T, px=(P.fc+(P.c-P.fc)*P.t)*T;
   if(cartHere()){
     const k=CART.t, br=(CART.fr+(CART.r-CART.fr)*k)*T, bc=(CART.fc+(CART.c-CART.fc)*k)*T, bd=CART.turning&&k<.5?CART.pdir:CART.dir;
@@ -1056,6 +1109,14 @@ function render(){
     tctx.fillText(o.text,X,Y);
   }
   TX=[];
+}
+function showR1(i){
+  const p=R1S[i]; if(!p) return;
+  if(VIEW){ try{ parent.__r1Card && parent.__r1Card(i); }catch(e){} return; }
+  $('r1N').textContent='🎓 '+p.name; $('r1T').textContent=p.intro; $('r1Ov').classList.add('on'); beep(988,.08,.05);
+  const close=()=>{ $('r1Ov').classList.remove('on'); document.removeEventListener('keydown',kd,true); };
+  const kd=e=>{ if(e.key==='Enter'||e.key===' '||e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); } };
+  setTimeout(()=>document.addEventListener('keydown',kd,true),200); $('r1Go').onclick=close;
 }
 function bubble(who,kind,dur=1.2){ const now=performance.now()/1000; bubbles.push({who,kind,start:now,until:now+dur}); }
 
@@ -1281,14 +1342,17 @@ async function enterOR(){
 async function transferPatient(){
   showHint(''); held=null;
   const from={x:CART.c*T+8,y:CART.r*T+8}, to={x:10*T+8,y:5*T+8};
-  CART.patient=false; XFER={from,to,t0:t,dur:1.1}; chime([523,659,784,1046],.12);
+  CART.patient=false; XFER={from,to,t0:t,dur:1.1}; pubView('xfer',{from,to,toTable:true}); chime([523,659,784,1046],.12);
   await wait(1150); XFER=null; OR_PATIENT=true; CART.on=false;
   spark(to.x,to.y-8,18,['#ffe58f','#7af5ff','#ff8fd1']);
   await wait(700);
   await bigBang('surgeon','▶ 下一幕');     // 開燈演戲
-  await photoScene('photoA.jpg','photoB.jpg','','▶ 開始投票');   // 麻醉前評估 → 突然變成困難插管 → 第二題
+  await photoScene('photoA.jpg','photoB.jpg','','▶ 開始插管');   // 麻醉前評估 → 突然變成困難插管
+  await intubateGame();                       // 大家一起用 fiberscope 插管（取代原本的第二題）
+  /* 原本的第二題（留著備用）：
   await vote({title:'遇到困難病人插管，第一個反應會找誰？',kind:'quiz',marks:['A','B','C','D'],
     options:['找上線求救','找姓氏為 P 的醫生','找最資深且最嚴格的主治','找部內最 classical 的主治'],seconds:30});
+  */
   await actButton('▶ 開始投票');            // 演完 → 第三題
   const PONV_EX=[
     {gen:'Propofol',role:'靜脈麻醉藥（誘導用）'},
@@ -1307,7 +1371,7 @@ async function backToPacu(){
   STAGE=3; worldSet(WORLD_AT.opEnd);
   showBanner('✨ 手術完成');
   const from={x:10*T+8,y:5*T+8}, to={x:CART.c*T+8,y:CART.r*T+8};
-  OR_PATIENT=false; XFER={from,to,t0:t,dur:1.1}; chime([1046,784,659,523],.12);
+  OR_PATIENT=false; XFER={from,to,t0:t,dur:1.1}; pubView('xfer',{from,to,toTable:false}); chime([1046,784,659,523],.12);
   await wait(1150); XFER=null; CART.patient=true; CART.on=true; P.dir=CART.dir;
   spark(to.x,to.y-6,14,['#ffe58f','#7af5ff','#ff8fd1']);
   mode='walk';
@@ -1346,7 +1410,7 @@ async function parkBed(){
     },
     onReveal:(win)=>{ SEV.q=true; sevSet(win===4?.3:.06); }});   // 公布答案：警報聲、紅光停掉
   await sevStop();                              // 關掉投票畫面：Monitor 也收起來
-  $('wrap').classList.add('dim');               // 畫面變暗，讓你們繼續演
+  $('wrap').classList.add('dim'); pubView();    // 畫面變暗，讓你們繼續演
   mode='walk';
   await actButton('◀◀ 倒轉');
   mode='busy';
@@ -1374,7 +1438,7 @@ async function nextGen(){
 }
 
 /* ---------- 惡化程度（大螢幕控制，同步到手機） ---------- */
-let MON=null; import('./monitor.js?v=1211l').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
+let MON=null; import('./monitor.js?v=1211n').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
 const SEV={base:0,rate:0,at:performance.now(),k:0,q:false};   // q = 靜音（不再警報）
 function sevNow(){ return Math.min(1.05,Math.max(0,SEV.base+SEV.rate*(performance.now()-SEV.at)/1000)); }
 async function sevSet(rate,s=null,push=true){
@@ -1397,6 +1461,20 @@ function sevShow(){
   SEV.q=false; vitalsShow({hr:78,sbp:128,spo2:99,etco2:14}); VIT.sevOn=true; document.body.classList.add('sev');
   const ce=$('ecg'); ce.width=560; ce.height=120; VIT.x=0; VIT.prev=null;
   $('vCOb').querySelector('i').textContent='RR'; $('vVent').style.display='none';
+}
+/* ---------- 大家一起插管（fiberscope） ---------- */
+let SCOPE=null, SCOPEMOD=null;
+async function intubateGame(){
+  held=null;
+  if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1211n');
+  if(!SCOPE) SCOPE=SCOPEMOD.createScope({api,isHost:()=>!!(api&&api.isHost()),beep,chime,pub:sc=>{ if(api&&api.isHost()) api.setState({scope:sc}).catch(()=>{}); },
+    getActx:()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} return actx; },soundOn:()=>sound});
+  if(!(api && api.isHost())) showHint('⚠️ 主持人沒登入：手機不會同步，只能用鍵盤方向鍵＋空白鍵操作',5000);
+  pubView('scope');
+  await SCOPEMOD.scopeIntro($('doorFx'),beep);
+  const p=SCOPE.run();
+  $('doorFx').classList.remove('on'); $('doorFx').style.opacity='0';
+  await p;
 }
 function actButton(label){
   return new Promise(res=>{
@@ -1448,6 +1526,7 @@ function sceneEnd(title='🎬 第一場結束',sub='（下一場製作中……�
 
 /* ---------- 全螢幕開門動畫 ---------- */
 function doorCinematic(){
+  pubView('door');
   return new Promise(res=>{
     const cvd=$('doorFx'), c2=cvd.getContext('2d');
     const r=$('stage').getBoundingClientRect(), dp=window.devicePixelRatio||1;
@@ -1528,6 +1607,7 @@ function hiss(d=1.1,v=.08){
   }catch(e){}
 }
 function orDoorCinematic(){
+  pubView('ordoor');
   return new Promise(res=>{
     const cvd=$('doorFx'), c2=cvd.getContext('2d');
     const rc=$('stage').getBoundingClientRect(), dp=window.devicePixelRatio||1;
@@ -1636,12 +1716,13 @@ function doorFxFadeOut(){
   return wait(650).then(()=>{ cvd.classList.remove('on'); });
 }
 function bigBang(who='aunt',label='▶ 開始投票',noButton=false){
+  pubView('bang',who);
   return new Promise(res=>{
     $('actGo').textContent=label;
     bubble(who,'!',99999);
     const b=$('bang'); b.classList.add('on'); beep(1318,.1,.07); setTimeout(()=>beep(1568,.16,.07),140); setTimeout(()=>beep(2093,.2,.05),300);
     setTimeout(()=>{ b.classList.add('small'); if(!noButton) $('actBar').classList.add('on'); },1800);
-    const go=()=>{ $('actBar').classList.remove('on'); b.classList.remove('on','small'); bubbles=bubbles.filter(x=>x.who!==who); document.removeEventListener('keydown',kd); res(); };
+    const go=()=>{ pubView('bangoff'); $('actBar').classList.remove('on'); b.classList.remove('on','small'); bubbles=bubbles.filter(x=>x.who!==who); document.removeEventListener('keydown',kd); res(); };
     const kd=e=>{ if((e.key==='Enter'||e.key===' ') && $('actBar').classList.contains('on')){ e.preventDefault(); go(); } };
     document.addEventListener('keydown',kd);
     $('actGo').onclick=go;
@@ -1649,10 +1730,10 @@ function bigBang(who='aunt',label='▶ 開始投票',noButton=false){
 }
 
 /* =================== 照片展示（A → 故障 → B） =================== */
-let FX=null; import('./showfx.js?v=1211l').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
+let FX=null; import('./showfx.js?v=1211n').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
 let photoStage=null;
 // 照片加版本號，避免手機／瀏覽器一直顯示舊照片（換照片後把 PHOTO_V 改掉即可）
-const PHOTO_V='1211l';
+const PHOTO_V='1211n';
 const bustImg=s=>(!s||/[?]|^(data:|blob:)/.test(s))? s : s+'?v='+PHOTO_V;
 async function photoScene(a,b,caption='',endLabel='▶ 繼續'){
   if(!FX) return;
@@ -1686,6 +1767,8 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Digit3'){ e.preventDefault(); run(async()=>{ buildMaps(); doorOpen=1; STAGE=2; await fadeTo(true); loadMap('or',8,10,'up'); placeCart('or',7,10,'up'); CART.on=false; CART.patient=false; OR_PATIENT=true; await fadeTo(false); await backToPacu(); }); }
   if(e.code==='Digit4'){ e.preventDefault(); run(async()=>{ buildMaps(); doorOpen=1; STAGE=3; await fadeTo(true); loadMap('pacu',3,11,'up'); worldSet(WORLD_AT.pacu); await fadeTo(false); await parkBed(); }); }
 });
+// 排練用：自由走動時按 Shift + I 直接玩「大家一起插管」
+document.addEventListener('keydown',e=>{ if(e.key==='I' && e.shiftKey && mode==='walk'){ e.preventDefault(); run(()=>intubateGame()); } });
 // 試看效果：自由走動時按 Shift + P
 document.addEventListener('keydown',e=>{ if(e.key==='P' && e.shiftKey && mode==='walk'){ run(()=>photoScene('photoA.jpg','photoB.jpg')); } });
 
@@ -1741,6 +1824,7 @@ function rewindSoundStop(){
   beep(90,.25,.12,'square');
 }
 function rewind(seconds,onLand){
+  if(!VIEW) pubView('rewind');
   return new Promise(res=>{
     REC.on=false;
     const H=REC.hist; if(H.length<2){ res(); return; }
@@ -1894,15 +1978,105 @@ $('startBtn').onclick=async()=>{
   if(!gateOK()){ try{ await api.signIn(); }catch(e){ showHint('登入失敗：'+e.message,4000); } updateNet(); if(!gateOK()){ showHint('這個帳號不是主持人帳號，無法開始',4000); return; } }
   $('title').style.display='none'; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} restart(); };
 
+/* =================== 手機觀看版 =================== */
+let VQ=Promise.resolve(), VSEEN=false, VLASTEV=null, VCUR=null; let VLAST_ST=null;
+const ROAM={on:false,hero:+(localStorage.getItem('ane_r1')||0)};
+window.__viewState=(st)=>{ if(!VIEW) return; VLAST_ST=st; viewScope(st); const v=st&&st.view; if(!v||!v.map) return;
+  if(VCUR && JSON.stringify(v)===JSON.stringify(VCUR)) return;     // 沒變就不用處理
+  VCUR=v; VQ=VQ.then(()=>applyView(v)).catch(e=>console.error(e)); };
+let VSCOPE=null;
+async function viewScope(st){
+  const s2=st&&st.status;
+  if(s2==='steer' || s2==='steer_done'){
+    if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1211n');
+    if(!VSCOPE) VSCOPE=SCOPEMOD.createScope({api:null,isHost:()=>false,beep,chime,getActx:()=>null,soundOn:()=>false});
+    if($('doorFx').classList.contains('on') && !VSCOPE.viewing) return;   // 進場動畫還在播
+    VSCOPE.viewShow(); if(st.scope) VSCOPE.viewSet(st.scope,st);
+    if(s2==='steer_done') VSCOPE.viewWin();
+  } else if(VSCOPE && VSCOPE.viewing) VSCOPE.viewHide();
+}
+async function applyView(v){
+  if(!VSEEN){ VSEEN=true; VLASTEV=v.ev&&v.ev.id; buildMaps(); setHero(v.gen||1); recReset(); $('fade').classList.remove('on'); mode='view'; viewSync(v,true); return; }
+  if(v.ev && v.ev.id!==VLASTEV){ VLASTEV=v.ev.id; await viewEvent(v.ev); }
+  viewSync(v,false);
+}
+function viewSync(v,force){
+  if(v!==VCUR && !force) return;           // 只套用最新的一份
+  if((v.gen||1)!==GEN && !ROAM.on) setHero(v.gen||1);
+  doorOpen=v.door||0; STAGE=v.stage||1; if(!XFER) OR_PATIENT=!!v.orp;
+  $('wrap').classList.toggle('dim',!!v.dim);
+  WORLD.sec=v.w||0;
+  if(!!v.roam!==ROAM.on) setRoam(!!v.roam,v);
+  if(ROAM.on){ const n=NPCS.find(x=>x.id==='host'); if(n){ n.r=v.r; n.c=v.c; n.dir=v.dir; LOOKS.host=HERO[v.gen||1].look||LOOKS.r1_0; n.tag='⭐ '+HERO[v.gen||1].name; } return; }
+  if(force || !M || M.id!==v.map){
+    loadMap(v.map,v.r,v.c,v.dir); viewCart(v,true);
+    if($('doorFx').classList.contains('on')) doorFxFadeOut();
+    return;
+  }
+  viewCart(v,false);
+  if(P.r!==v.r || P.c!==v.c){
+    const dist=Math.abs(P.r-v.r)+Math.abs(P.c-v.c);
+    if(CART.on && cartHere()){ P.fr=P.r; P.fc=P.c; P.r=v.r; P.c=v.c; P.t=0; P.moving=true; P.tdur=Math.min(3,.26*dist); P.dir=v.dir; }
+    else { autoPath=bfs(v.r,v.c); if(!autoPath.length){ autoPath=null; Object.assign(P,{r:v.r,c:v.c,fr:v.r,fc:v.c,t:1,moving:false}); } autoDone=()=>{ P.dir=v.dir; }; }
+  } else if(!P.moving && !autoPath) P.dir=v.dir;
+}
+function viewCart(v,snap){
+  const c=v.cart||{};
+  if(!c.m){ CART.map=null; return; }
+  CART.on=!!c.on; if(!XFER) CART.patient=!!c.p;
+  if(snap || CART.map!==c.m || !c.on){ placeCart(c.m,c.r,c.c,c.d); return; }
+  if(CART.r!==c.r || CART.c!==c.c){ CART.fr=CART.r; CART.fc=CART.c; CART.r=c.r; CART.c=c.c; CART.t=0; }
+  CART.dir=c.d; CART.pdir=c.d; CART.turning=false;
+}
+async function viewEvent(ev){
+  switch(ev.n){
+    case 'door': await doorCinematic(); break;
+    case 'ordoor': await orDoorCinematic(); break;
+    case 'scope': { if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1211n'); await SCOPEMOD.scopeIntro($('doorFx'),beep); $('doorFx').classList.remove('on'); $('doorFx').style.opacity='0'; if(VLAST_ST) viewScope(VLAST_ST); break; }
+    case 'bang': { bubble(ev.a||'aunt','!',99999); const b=$('bang'); b.classList.add('on'); setTimeout(()=>b.classList.add('small'),1800); break; }
+    case 'bangoff': $('bang').classList.remove('on','small'); bubbles=bubbles.filter(x=>x.kind!=='!'); break;
+    case 'xfer': { const a=ev.a; if(!a) break; if(a.toTable) CART.patient=false; else OR_PATIENT=false;
+      XFER={from:a.from,to:a.to,t0:t,dur:1.1}; setTimeout(()=>{ XFER=null; if(a.toTable) OR_PATIENT=true; else CART.patient=true; },1150); break; }
+    case 'rewind': { await rewind(null,null); recReset(); mode='view'; break; }
+    case 'bn': if(ev.a) showBanner(ev.a); break;
+  }
+}
+/* 大門口：觀眾自己的小人可以走來走去（只在自己手機上） */
+function setRoam(on,v){
+  ROAM.on=on;
+  const om=MAPS.outside; om.npcs=om.npcs.filter(n=>n.id!=='host');
+  if(on){
+    if(!M || M.id!=='outside') loadMap('outside',10,10,'up');
+    LOOKS.host=HERO[v.gen||1].look||LOOKS.r1_0;
+    om.npcs.push({id:'host',r:v.r,c:v.c,dir:v.dir,look:'host',tag:'⭐ '+HERO[v.gen||1].name});
+    NPCS=om.npcs;
+    const spots=[[9,9],[10,9],[9,11],[10,11],[8,9],[8,11]], sp=spots[Math.floor(Math.random()*spots.length)];
+    Object.assign(P,{r:sp[0],c:sp[1],fr:sp[0],fc:sp[1],t:1,moving:false,dir:'up'});
+    roamHero(ROAM.hero); mode='walk';
+  } else {
+    held=null; NPCS=M?M.npcs:NPCS; setHero(v.gen||1); mode='view';
+  }
+}
+function roamHero(i){ ROAM.hero=i; LOOKS.me=LOOKS['r1_'+i]; NAMES.me=R1S[i].name+'（你）'; }
+window.__roamPick=i=>{ try{ localStorage.setItem('ane_r1',i); }catch(e){} if(ROAM.on) roamHero(i); else ROAM.hero=i; spark(P.c*T+8,P.r*T,10,['#ffe58f','#7af5ff','#ff8fd1']); };
+window.__roamKey=(d,down)=>{ if(!ROAM.on) return; if(down) held=d; else if(held===d) held=null; };
+function roamReject(){
+  held=null; showBanner('🚫 你不是真的R1！');
+  try{ parent.__reject && parent.__reject(); }catch(e){}
+  setTimeout(()=>{ if(ROAM.on && tileAt(P.r,P.c)==='E'){ tryStep('down'); } },250);
+}
+
 /* =================== LOOP =================== */
 let last=performance.now();
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000); last=now; t+=dt;
   if(mode!=='rewind'){ update(dt); dlgTick(dt); recTick(dt); } vitalsTick(dt); render();
+  // 主角走動：每 4 秒同步一次位置到手機（只在有移動時）
+  if(!VIEW && mode!=='rewind' && M && (M.id+P.r+','+P.c)!==PUB.pos && now-PUB.last>4000) pubView();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__game={P,vote,walkTo,okPressed,get mode(){return mode;},get map(){return M&&M.id;},get door(){return doorOpen;},get cart(){return CART;},sevNow:()=>sevNow(),get stage(){return STAGE;}};
+window.__game={get view(){ return viewSnap(); },P,vote,walkTo,okPressed,get mode(){return mode;},get map(){return M&&M.id;},get door(){return doorOpen;},get cart(){return CART;},sevNow:()=>sevNow(),get stage(){return STAGE;}};
 </script>
 </body>
 </html>
