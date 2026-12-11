@@ -34,6 +34,7 @@ button{font-family:inherit;cursor:pointer}
 #gclock{position:absolute;left:10px;top:8px;z-index:4;font-family:"JetBrains Mono",monospace;font-weight:800;font-size:clamp(18px,2.2vw,34px);
   color:#bff5d4;background:rgba(6,16,11,.78);border:2px solid var(--gold);border-radius:8px;padding:2px 12px;letter-spacing:1px;display:none;pointer-events:none}
 #gclock.on{display:flex;align-items:center;gap:8px}
+#gclock small{font-size:.62em;opacity:.75}
 #gclock .face{width:clamp(26px,3vw,44px);height:clamp(26px,3vw,44px)}
 body.rewinding #gclock{display:none}   /* 倒轉時改看 VHS 上的時鐘 */
 #wrap.dim>canvas{filter:brightness(.4) saturate(.7);transition:filter .8s}
@@ -223,7 +224,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 </div>
 
 <div id="tbcOv"><div class="l" id="tbc1">這裡是R1的修練場，</div><div class="l" id="tbc2">成為獨當一面的麻醉科醫師前都必須通過考驗</div><div class="tbc" id="tbc3">To Be Continued <span>⟵</span></div></div>
-<div id="stage"><div id="wrap"><div id="gclock"><svg viewBox="0 0 40 40" class="face"><circle cx="20" cy="20" r="17.5" fill="#0d2a1d" stroke="#c9a55a" stroke-width="2.5"/><g stroke="#c9a55a" stroke-width="2"><line x1="20" y1="4.5" x2="20" y2="8"/><line x1="35.5" y1="20" x2="32" y2="20"/><line x1="20" y1="35.5" x2="20" y2="32"/><line x1="4.5" y1="20" x2="8" y2="20"/></g><line id="gcH" x1="20" y1="20" x2="20" y2="11" stroke="#f3dfa8" stroke-width="3" stroke-linecap="round"/><line id="gcM" x1="20" y1="20" x2="20" y2="6.5" stroke="#3ef08a" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="20" r="2" fill="#f3dfa8"/></svg><span id="gcT">00:00</span></div>
+<div id="stage"><div id="wrap"><div id="gclock"><svg viewBox="0 0 40 40" class="face"><circle cx="20" cy="20" r="17.5" fill="#0d2a1d" stroke="#c9a55a" stroke-width="2.5"/><g stroke="#c9a55a" stroke-width="2"><line x1="20" y1="4.5" x2="20" y2="8"/><line x1="35.5" y1="20" x2="32" y2="20"/><line x1="20" y1="35.5" x2="20" y2="32"/><line x1="4.5" y1="20" x2="8" y2="20"/></g><line id="gcH" x1="20" y1="20" x2="20" y2="11" stroke="#f3dfa8" stroke-width="3" stroke-linecap="round"/><line id="gcM" x1="20" y1="20" x2="20" y2="6.5" stroke="#3ef08a" stroke-width="2" stroke-linecap="round"/><line id="gcS" x1="20" y1="23" x2="20" y2="5" stroke="#ff5a6e" stroke-width="1" stroke-linecap="round"/><circle cx="20" cy="20" r="2" fill="#f3dfa8"/></svg><span id="gcT">00:00</span></div>
   <canvas id="cv"></canvas><canvas id="tx"></canvas>
   <div id="fade" class="on"></div><div id="banner"></div>
   <div class="dlg" id="dlg"><canvas id="pt" width="32" height="32"></canvas><div><div class="nm" id="dlgN"></div><div class="tt" id="dlgT"></div></div><div class="nx">▼</div></div>
@@ -321,7 +322,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 /* =================== VOTE BACKEND =================== */
 let api=null, backendMode='offline';
 try{
-  const m = await import('./common.js?v=1211j');
+  const m = await import('./common.js?v=1211k');
   api = await m.connect();
   backendMode = api.mode;
 }catch(e){ console.warn('投票系統未連線，改用主持人手動選',e); api=null; }
@@ -354,7 +355,7 @@ $('sndBtn').onclick=()=>{ sound=!sound; $('sndBtn').textContent=sound?'🔊':'�
 $('fsBtn').onclick=()=>{ try{ document.fullscreenElement? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){} };
 
 /* =================== QR =================== */
-const voteUrl = new URL('index.html?v=1211j', location.href).href;
+const voteUrl = new URL('index.html?v=1211k', location.href).href;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent=voteUrl; } }
 function showQR(){ makeQR($('qrBig'),600); $('qrUrl').textContent=voteUrl; $('qrOv').classList.add('on'); }
 $('qrBtn').onclick=showQR; $('qrBtn2').onclick=showQR;
@@ -463,6 +464,7 @@ function tryGrab(){
   if(!cartHere()||CART.on||CART.locked) return false;
   const [dr,dc]=DIRV[P.dir]; if(CART.r!==P.r+dr||CART.c!==P.c+dc) return false;
   CART.on=true; CART.dir=P.dir; CART.pdir=P.dir; held=null;
+  if(STAGE<3) worldSet(WORLD_AT.push);
   chime([523,659,784]); spark(CART.c*T+8,CART.r*T+4,12,['#ffe58f','#7af5ff','#ff8fd1']);
   /* 提示已關閉 */
   return true;
@@ -1213,6 +1215,7 @@ async function openWaitingDoor(){
   doorOpen=1;
   const aunt=NPCS.find(n=>n.id==='aunt'); if(aunt) aunt.dir='down';
   await doorFxFadeOut();
+  worldSet(WORLD_AT.waiting);
   showBanner('🪑 手術室等候室');
   await wait(400);
   mode='walk';                         // 交還給主持人：自己往前走一步
@@ -1270,7 +1273,7 @@ async function enterOR(){
   showHint(''); held=null;
   await wait(150);
   await orDoorCinematic();             // 全螢幕：刀房自動門打開
-  loadMap('or',10,10,'up'); placeCart('or',9,10,'up'); P.dir='up';
+  loadMap('or',10,10,'up'); placeCart('or',9,10,'up'); P.dir='up'; worldSet(WORLD_AT.or);
   await doorFxFadeOut();
   await wait(400); mode='walk';
   /* 提示已關閉 */
@@ -1301,7 +1304,7 @@ async function transferPatient(){
 }
 /* ---------- 第三場：推回恢復室 → 警報 → 第四題 ---------- */
 async function backToPacu(){
-  STAGE=3;
+  STAGE=3; worldSet(WORLD_AT.opEnd);
   showBanner('✨ 手術完成');
   const from={x:10*T+8,y:5*T+8}, to={x:CART.c*T+8,y:CART.r*T+8};
   OR_PATIENT=false; XFER={from,to,t0:t,dur:1.1}; chime([1046,784,659,523],.12);
@@ -1316,7 +1319,7 @@ async function toCorridorBack(){
 }
 async function toPacuBack(row){
   held=null; chime([392,523]);
-  await fadeTo(true); loadMap('pacu',row,18,'left'); placeCart('pacu',row,17,'left'); P.dir='left';
+  await fadeTo(true); loadMap('pacu',row,18,'left'); placeCart('pacu',row,17,'left'); P.dir='left'; worldSet(WORLD_AT.pacu);
   await wait(120); await fadeTo(false); await wait(200); mode='walk';
 }
 async function parkBed(){
@@ -1371,7 +1374,7 @@ async function nextGen(){
 }
 
 /* ---------- 惡化程度（大螢幕控制，同步到手機） ---------- */
-let MON=null; import('./monitor.js?v=1211j').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
+let MON=null; import('./monitor.js?v=1211k').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
 const SEV={base:0,rate:0,at:performance.now(),k:0,q:false};   // q = 靜音（不再警報）
 function sevNow(){ return Math.min(1.05,Math.max(0,SEV.base+SEV.rate*(performance.now()-SEV.at)/1000)); }
 async function sevSet(rate,s=null,push=true){
@@ -1646,10 +1649,10 @@ function bigBang(who='aunt',label='▶ 開始投票',noButton=false){
 }
 
 /* =================== 照片展示（A → 故障 → B） =================== */
-let FX=null; import('./showfx.js?v=1211j').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
+let FX=null; import('./showfx.js?v=1211k').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
 let photoStage=null;
 // 照片加版本號，避免手機／瀏覽器一直顯示舊照片（換照片後把 PHOTO_V 改掉即可）
-const PHOTO_V='1211j';
+const PHOTO_V='1211k';
 const bustImg=s=>(!s||/[?]|^(data:|blob:)/.test(s))? s : s+'?v='+PHOTO_V;
 async function photoScene(a,b,caption='',endLabel='▶ 繼續'){
   if(!FX) return;
@@ -1681,29 +1684,33 @@ document.addEventListener('keydown',e=>{ if(e.code==='Digit2' && e.shiftKey && m
 document.addEventListener('keydown',e=>{
   if(mode!=='walk' || !e.shiftKey) return;
   if(e.code==='Digit3'){ e.preventDefault(); run(async()=>{ buildMaps(); doorOpen=1; STAGE=2; await fadeTo(true); loadMap('or',8,10,'up'); placeCart('or',7,10,'up'); CART.on=false; CART.patient=false; OR_PATIENT=true; await fadeTo(false); await backToPacu(); }); }
-  if(e.code==='Digit4'){ e.preventDefault(); run(async()=>{ buildMaps(); doorOpen=1; STAGE=3; await fadeTo(true); loadMap('pacu',3,11,'up'); await fadeTo(false); await parkBed(); }); }
+  if(e.code==='Digit4'){ e.preventDefault(); run(async()=>{ buildMaps(); doorOpen=1; STAGE=3; await fadeTo(true); loadMap('pacu',3,11,'up'); worldSet(WORLD_AT.pacu); await fadeTo(false); await parkBed(); }); }
 });
 // 試看效果：自由走動時按 Shift + P
 document.addEventListener('keydown',e=>{ if(e.key==='P' && e.shiftKey && mode==='walk'){ run(()=>photoScene('photoA.jpg','photoB.jpg')); } });
 
 /* =================== REWIND（錄影帶倒轉） =================== */
 const REC={on:false,t:0,acc:0,hist:[],dlg:[]};
-function recReset(){ REC.on=true; REC.t=0; REC.acc=0; REC.hist=[]; REC.dlg=[]; setWorldClock(0); $('gclock').classList.add('on'); }
-// 遊戲世界的時間：從 WORLD_START 開始，現實 1 秒 = 遊戲裡 WORLD_RATE 分鐘
-const WORLD_START=0*60+0;   // 00:00
-const WORLD_RATE=5;
-function setWorldClock(realSec){
-  const tot=WORLD_START+Math.max(0,realSec)*WORLD_RATE, h=Math.floor(tot/60)%24, m=Math.floor(tot%60);
-  $('gcT').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
-  $('gcH').setAttribute('transform',`rotate(${((h%12)+m/60)*30} 20 20)`); $('gcM').setAttribute('transform',`rotate(${(tot%60)*6} 20 20)`);
+function recReset(){ REC.on=true; REC.t=0; REC.acc=0; REC.hist=[]; REC.dlg=[]; worldSet(WORLD_AT.start); $('gclock').classList.add('on'); }
+// 遊戲世界的時間（秒）：平常跟著現實一秒一秒走，到劇情關鍵點直接跳到指定時間
+const WORLD={sec:0};
+const WORLD_AT={start:'23:59', waiting:'00:00', push:'00:30', or:'00:40', opEnd:'03:45', pacu:'04:00'};
+function worldSet(hhmm){ const [h,m]=hhmm.split(':').map(Number); WORLD.sec=h*3600+m*60; showWorld(WORLD.sec); }
+function showWorld(sec){
+  sec=Math.max(0,sec); const h=Math.floor(sec/3600)%24, m=Math.floor(sec/60)%60, s2=Math.floor(sec%60);
+  $('gcT').innerHTML=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+`<small>:${String(s2).padStart(2,'0')}</small>`;
+  $('gcH').setAttribute('transform',`rotate(${((h%12)+m/60)*30} 20 20)`);
+  $('gcM').setAttribute('transform',`rotate(${(m+s2/60)*6} 20 20)`);
+  $('gcS').setAttribute('transform',`rotate(${s2*6} 20 20)`);
 }
+function setWorldClock(){ showWorld(WORLD.sec); }
 const mmss=t=>{ const s=Math.max(0,Math.floor(t)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
 function recTick(dt){
   if(!REC.on) return;
   REC.t+=dt; REC.acc+=dt;
-  setWorldClock(REC.t);
+  WORLD.sec+=dt; setWorldClock();
   if(REC.acc<1/30) return; REC.acc=0;
-  REC.hist.push({t:REC.t,map:M?M.id:null,r:P.r,c:P.c,fr:P.fr,fc:P.fc,pt:P.t,dir:P.dir,mv:P.moving,walk:P.walk,v:VIT.on?{...VIT.v}:null,cart:{...CART},orp:OR_PATIENT});
+  REC.hist.push({t:REC.t,map:M?M.id:null,r:P.r,c:P.c,fr:P.fr,fc:P.fc,pt:P.t,dir:P.dir,mv:P.moving,walk:P.walk,v:VIT.on?{...VIT.v}:null,cart:{...CART},orp:OR_PATIENT,w:WORLD.sec});
 }
 function fakeClock(frac){ // 02:13 → 07:20
   const m0=2*60+13, m1=7*60+20, m=Math.round(m0+(m1-m0)*Math.max(0,Math.min(1,frac)));
@@ -1763,7 +1770,7 @@ function rewind(seconds,onLand){
         if(ev!==lastDlg){ lastDlg=ev; $('dlgN').textContent=NAMES[ev.sp]||ev.sp; drawPortrait(ev.sp); $('dlgT').textContent=Array.from(ev.text).reverse().join(''); }
         $('dlg').classList.add('on');
       } else $('dlg').classList.remove('on');
-      setWorldClock(s.t); $('vhsClock').textContent='🕐 '+$('gcT').textContent;
+      showWorld(s.w||0); $('vhsClock').textContent='🕐 '+$('gcT').textContent;
       const sp=Math.sin(Math.PI*k); rewindSoundSet(sp);
       $('wrap').style.transform=`translateX(${(Math.random()-.5)*6*sp}px)`;
       if(k<1){ requestAnimationFrame(frame); return; }
