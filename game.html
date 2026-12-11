@@ -21,6 +21,22 @@ button{font-family:inherit;cursor:pointer}
 .tbtn{background:#1b2747;border:1px solid #3a4766;color:#fff;border-radius:8px;padding:4px 10px;font-size:13px;white-space:nowrap}
 #stage{position:fixed;top:40px;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
 #wrap{position:relative}
+#tbcOv{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;flex-direction:column;gap:2.2vh;text-align:center;padding:4vw;
+  background:radial-gradient(ellipse at center,rgba(20,60,40,.88),rgba(0,0,0,.96));opacity:0;transition:opacity 1.2s}
+#tbcOv.on{display:flex}
+#tbcOv.show{opacity:1}
+#tbcOv .l{font-size:clamp(26px,3.8vw,62px);font-weight:900;color:#f3dfa8;text-shadow:0 0 18px rgba(62,240,138,.45);opacity:0;transform:translateY(14px);transition:opacity 1s,transform 1s}
+#tbcOv .l.on{opacity:1;transform:none}
+#tbcOv .tbc{margin-top:5vh;font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;font-style:italic;font-size:clamp(40px,7vw,120px);color:#fff;letter-spacing:1px;
+  text-shadow:4px 4px 0 #0b3d2a,0 0 30px rgba(255,210,63,.6);opacity:0;transform:translateX(60vw);transition:opacity .4s,transform .9s cubic-bezier(.2,.9,.25,1.15)}
+#tbcOv .tbc.on{opacity:1;transform:none}
+#tbcOv .tbc span{display:inline-block;margin-left:.2em;color:#ffd23f}
+#gclock{position:absolute;left:10px;top:8px;z-index:4;font-family:"JetBrains Mono",monospace;font-weight:800;font-size:clamp(18px,2.2vw,34px);
+  color:#bff5d4;background:rgba(6,16,11,.78);border:2px solid var(--gold);border-radius:8px;padding:2px 12px;letter-spacing:1px;display:none;pointer-events:none}
+#gclock.on{display:block}
+body.rewinding #gclock{display:none}   /* 倒轉時改看 VHS 上的計時器 */
+#wrap.dim>canvas{filter:brightness(.4) saturate(.7);transition:filter .8s}
+#wrap>canvas{transition:filter .8s}
 #wrap>canvas{position:absolute;inset:0;width:100%;height:100%}
 #cv{image-rendering:pixelated;image-rendering:crisp-edges}
 #tx{pointer-events:none}
@@ -205,7 +221,8 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
   <button class="tbtn" id="fsBtn">⛶</button>
 </div>
 
-<div id="stage"><div id="wrap">
+<div id="tbcOv"><div class="l" id="tbc1">這裡是R1的修練場，</div><div class="l" id="tbc2">成為獨當一面的麻醉科醫師前都必須通過考驗</div><div class="tbc" id="tbc3">To Be Continued <span>⟵</span></div></div>
+<div id="stage"><div id="wrap"><div id="gclock">00:00</div>
   <canvas id="cv"></canvas><canvas id="tx"></canvas>
   <div id="fade" class="on"></div><div id="banner"></div>
   <div class="dlg" id="dlg"><canvas id="pt" width="32" height="32"></canvas><div><div class="nm" id="dlgN"></div><div class="tt" id="dlgT"></div></div><div class="nx">▼</div></div>
@@ -303,7 +320,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 /* =================== VOTE BACKEND =================== */
 let api=null, backendMode='offline';
 try{
-  const m = await import('./common.js?v=1211e');
+  const m = await import('./common.js?v=1211h');
   api = await m.connect();
   backendMode = api.mode;
 }catch(e){ console.warn('投票系統未連線，改用主持人手動選',e); api=null; }
@@ -336,7 +353,7 @@ $('sndBtn').onclick=()=>{ sound=!sound; $('sndBtn').textContent=sound?'🔊':'�
 $('fsBtn').onclick=()=>{ try{ document.fullscreenElement? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){} };
 
 /* =================== QR =================== */
-const voteUrl = new URL('index.html?v=1211e', location.href).href;
+const voteUrl = new URL('index.html?v=1211h', location.href).href;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent=voteUrl; } }
 function showQR(){ makeQR($('qrBig'),600); $('qrUrl').textContent=voteUrl; $('qrOv').classList.add('on'); }
 $('qrBtn').onclick=showQR; $('qrBtn2').onclick=showQR;
@@ -1198,8 +1215,10 @@ async function openWaitingDoor(){
 async function waitingAct(){
   showHint(''); held=null;
   await wait(250);
-  if(GEN===2){                         // 培文：停在驚嘆號（輪迴），不再往下
-    await bigBang('aunt','',true);
+  if(GEN===2){                         // 培文：停在驚嘆號（輪迴）→ 結尾字卡
+    bigBang('aunt','',true);
+    await wait(3200);
+    await showTBC();
     return;
   }
   await bigBang();                     // 大驚嘆號 → 開燈演戲
@@ -1250,7 +1269,7 @@ async function transferPatient(){
   await wait(700);
   await bigBang('surgeon','▶ 下一幕');     // 開燈演戲
   await photoScene('photoA.jpg','photoB.jpg','','▶ 開始投票');   // 麻醉前評估 → 突然變成困難插管 → 第二題
-  await vote({title:'遇到困難病人 induction，第一個反應會找誰？',kind:'quiz',marks:['A','B','C','D'],
+  await vote({title:'遇到困難病人插管，第一個反應會找誰？',kind:'quiz',marks:['A','B','C','D'],
     options:['找上線求救','找姓氏為 P 的醫生','找最資深且最嚴格的主治','找部內最 classical 的主治'],seconds:30});
   await actButton('▶ 開始投票');            // 演完 → 第三題
   const PONV_EX=[
@@ -1309,12 +1328,22 @@ async function parkBed(){
     },
     onReveal:(win)=>{ SEV.q=true; sevSet(win===4?.3:.06); }});   // 公布答案：警報聲、紅光停掉
   await sevStop();                              // 關掉投票畫面：Monitor 也收起來
+  $('wrap').classList.add('dim');               // 畫面變暗，讓你們繼續演
   mode='walk';
   await actButton('◀◀ 倒轉');
   mode='busy';
+  $('wrap').classList.remove('dim');
   await rewind(null,()=>setHero(2));        // 整段倒帶，落地瞬間換成培文
   return nextGen();
 }
+async function showTBC(){
+  if(api && api.isHost()){ try{ await api.setState({status:'tbc',vit:null,round:'tbc'+Date.now().toString(36)}); }catch(e){ console.error(e); } }
+  const ov=$('tbcOv'); ov.classList.add('on'); await wait(30); ov.classList.add('show');
+  await wait(900); $('tbc1').classList.add('on'); chime([392,523,659]);
+  await wait(1300); $('tbc2').classList.add('on'); chime([523,659,784]);
+  await wait(1800); $('tbc3').classList.add('on'); beep(196,.5,.08,'sawtooth'); setTimeout(()=>chime([784,988,1175,1568],.14),250);
+}
+function hideTBC(){ const ov=$('tbcOv'); ov.classList.remove('on','show'); ['tbc1','tbc2','tbc3'].forEach(id=>$(id).classList.remove('on')); }
 async function nextGen(){
   buildMaps(); recReset();
   if(api && api.isHost()){ try{ await api.setState({status:'idle',vit:null}); }catch(e){} }
@@ -1327,7 +1356,7 @@ async function nextGen(){
 }
 
 /* ---------- 惡化程度（大螢幕控制，同步到手機） ---------- */
-let MON=null; import('./monitor.js?v=1211e').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
+let MON=null; import('./monitor.js?v=1211h').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
 const SEV={base:0,rate:0,at:performance.now(),k:0,q:false};   // q = 靜音（不再警報）
 function sevNow(){ return Math.min(1.05,Math.max(0,SEV.base+SEV.rate*(performance.now()-SEV.at)/1000)); }
 async function sevSet(rate,s=null,push=true){
@@ -1602,10 +1631,10 @@ function bigBang(who='aunt',label='▶ 開始投票',noButton=false){
 }
 
 /* =================== 照片展示（A → 故障 → B） =================== */
-let FX=null; import('./showfx.js?v=1211e').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
+let FX=null; import('./showfx.js?v=1211h').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
 let photoStage=null;
 // 照片加版本號，避免手機／瀏覽器一直顯示舊照片（換照片後把 PHOTO_V 改掉即可）
-const PHOTO_V='1211e';
+const PHOTO_V='1211h';
 const bustImg=s=>(!s||/[?]|^(data:|blob:)/.test(s))? s : s+'?v='+PHOTO_V;
 async function photoScene(a,b,caption='',endLabel='▶ 繼續'){
   if(!FX) return;
@@ -1644,10 +1673,12 @@ document.addEventListener('keydown',e=>{ if(e.key==='P' && e.shiftKey && mode===
 
 /* =================== REWIND（錄影帶倒轉） =================== */
 const REC={on:false,t:0,acc:0,hist:[],dlg:[]};
-function recReset(){ REC.on=true; REC.t=0; REC.acc=0; REC.hist=[]; REC.dlg=[]; }
+function recReset(){ REC.on=true; REC.t=0; REC.acc=0; REC.hist=[]; REC.dlg=[]; $('gclock').textContent='00:00'; $('gclock').classList.add('on'); }
+const mmss=t=>{ const s=Math.max(0,Math.floor(t)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
 function recTick(dt){
   if(!REC.on) return;
   REC.t+=dt; REC.acc+=dt;
+  $('gclock').textContent=mmss(REC.t);
   if(REC.acc<1/30) return; REC.acc=0;
   REC.hist.push({t:REC.t,map:M?M.id:null,r:P.r,c:P.c,fr:P.fr,fc:P.fc,pt:P.t,dir:P.dir,mv:P.moving,walk:P.walk,v:VIT.on?{...VIT.v}:null,cart:{...CART},orp:OR_PATIENT});
 }
@@ -1709,7 +1740,7 @@ function rewind(seconds,onLand){
         if(ev!==lastDlg){ lastDlg=ev; $('dlgN').textContent=NAMES[ev.sp]||ev.sp; drawPortrait(ev.sp); $('dlgT').textContent=Array.from(ev.text).reverse().join(''); }
         $('dlg').classList.add('on');
       } else $('dlg').classList.remove('on');
-      { const sec=Math.floor(s.t); $('vhsClock').textContent=`⏱ ${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; }
+      $('vhsClock').textContent='⏱ '+mmss(s.t); $('gclock').textContent=mmss(s.t);
       const sp=Math.sin(Math.PI*k); rewindSoundSet(sp);
       $('wrap').style.transform=`translateX(${(Math.random()-.5)*6*sp}px)`;
       if(k<1){ requestAnimationFrame(frame); return; }
@@ -1824,7 +1855,7 @@ function vitalsTick(dt){
 }
 function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
 function restart(){
-  held=null; P.dance=0; setHero(1); buildMaps(); vitalsHide(); recReset();
+  held=null; P.dance=0; setHero(1); buildMaps(); vitalsHide(); recReset(); hideTBC(); $('wrap').classList.remove('dim');
   if(api && api.isHost()){ try{ api.setState({status:'idle',vit:null}); }catch(e){} }
   $('fade').classList.add('on');
   run(intro);

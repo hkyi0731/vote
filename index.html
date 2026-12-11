@@ -81,6 +81,15 @@ body.st-alarm #mon #mPl{height:56px}
 #mon .mh b{font-size:18px;animation:mblink .5s steps(1) infinite}
 #mon.crit{animation:malarm .3s infinite,mshake .12s infinite}
 @keyframes mshake{25%{transform:translate(-3px,1px)}50%{transform:translate(2px,-2px)}75%{transform:translate(-1px,-2px)}}
+.tbcp{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:10px;
+  background:radial-gradient(ellipse at center,rgba(20,60,40,.7),transparent 70%)}
+.tbcp .l{font-size:23px;font-weight:900;color:#f3dfa8;line-height:1.5;opacity:0;animation:tin 1s forwards}
+.tbcp .l.a{animation-delay:.3s}.tbcp .l.b{animation-delay:1.5s}
+@keyframes tin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.tbcp .tbc{margin-top:26px;font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;font-style:italic;font-size:32px;white-space:nowrap;color:#fff;
+  text-shadow:3px 3px 0 #0b3d2a,0 0 20px rgba(255,210,63,.6);opacity:0;animation:tslide .9s cubic-bezier(.2,.9,.25,1.15) 3.1s forwards}
+.tbcp .tbc span{color:#ffd23f}
+@keyframes tslide{from{opacity:0;transform:translateX(100vw)}to{opacity:1;transform:none}}
 #alarmFlash{position:fixed;inset:0;pointer-events:none;z-index:40;display:none}
 #alarmFlash.on{display:block;animation:aflash 1s infinite}
 #alarmFlash.crit{animation:aflash .45s infinite}
@@ -110,14 +119,14 @@ body.st-alarm #mon #mPl{height:56px}
   <div class="wait"><div class="big">⏳</div><b>連線中…</b></div>
 </main>
 <div id="showWrap"><div id="showBox"></div><div id="showCap"></div></div>
-<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1211e</span></footer>
+<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1211h</span></footer>
 
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
-import { connect, IS_DEMO } from './common.js?v=1211e';
-import { createStage, showImage, glitchTo } from './showfx.js?v=1211e';
-import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1211e';
+import { connect, IS_DEMO } from './common.js?v=1211h';
+import { createStage, showImage, glitchTo } from './showfx.js?v=1211h';
+import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1211h';
 
 /* ---------- 音效（手機）：第一次點畫面就解鎖 ---------- */
 let AC=null, sndOn=false, flatOsc=null;
@@ -272,6 +281,8 @@ function render(){
       <div class="mine">${!mine ? '這題你沒有投票' : st.answer ? (mine===st.answer?'🎉 你答對了！':'你選的是 '+MK(mine-1)) : (mine===w?'🎉 你跟大家選的一樣！':'你投的是 '+MK(mine-1))}</div>
       ${Array.isArray(st.explain) ? `<div class="exl">${st.explain.map((g,i)=>`<div class="${st.answer===i+1?'ok':''}"><b>${MK(i)}</b> ${esc(st.options[i])}<br><span>→ ${esc(g)}</span></div>`).join('')}</div>` : ''}
       <div class="lbl" style="margin-top:14px">看大螢幕，等下一題…</div></div>`;
+  } else if(st.status==='tbc'){
+    main.innerHTML = `<div class="tbcp"><div class="l a">這裡是R1的修練場，</div><div class="l b">成為獨當一面的麻醉科醫師前都必須通過考驗</div><div class="tbc">To Be Continued <span>⟵</span></div></div>`;
   } else if(st.status==='rewind'){
     main.innerHTML = `<div class="alarmbig"><div class="ic" style="animation:none;font-family:monospace;font-size:44px;color:#fff;text-shadow:3px 0 #ff2d55,-3px 0 #2de2ff">◀◀ REWIND</div><div style="color:#cfd8e1">時間倒轉中……看大螢幕</div></div>`;
   } else if(st.status==='alarm'){
