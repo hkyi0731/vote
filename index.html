@@ -119,14 +119,14 @@ body.st-alarm #mon #mPl{height:56px}
   <div class="wait"><div class="big">⏳</div><b>連線中…</b></div>
 </main>
 <div id="showWrap"><div id="showBox"></div><div id="showCap"></div></div>
-<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1211k</span></footer>
+<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1211l</span></footer>
 
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
-import { connect, IS_DEMO } from './common.js?v=1211k';
-import { createStage, showImage, glitchTo } from './showfx.js?v=1211k';
-import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1211k';
+import { connect, IS_DEMO } from './common.js?v=1211l';
+import { createStage, showImage, glitchTo } from './showfx.js?v=1211l';
+import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1211l';
 
 /* ---------- 音效（手機）：第一次點畫面就解鎖 ---------- */
 let AC=null, sndOn=false, flatOsc=null;
@@ -223,7 +223,7 @@ function monLoop(now){
   requestAnimationFrame(monLoop);
 }
 requestAnimationFrame(monLoop);
-let viewKey='';
+let viewKey='', localEnd={round:null,at:0};
 let stage=null, shownImg=null, showQ=Promise.resolve();
 function handleShow(st){
   const w=document.getElementById('showWrap');
@@ -264,8 +264,14 @@ function render(){
       <div class="note" id="note">${mine?`✅ 已投 ${MK(mine-1)}，時間內可以改投`:'點一個選項就完成投票'}</div>`;
     document.getElementById('opts').addEventListener('click', onPick);
     const total = Math.max(1,(st.seconds||30));
+    // 倒數用「收到題目的那一刻」來算，手機時間不準也沒關係
+    if(localEnd.round!==st.round){
+      let rem=(st.endsAt||0)-Date.now();
+      if(!(rem>0 && rem<=total*1000+3000)) rem=total*1000;
+      localEnd={round:st.round,at:performance.now()+rem};
+    }
     const upd=()=>{
-      const left=Math.max(0,(st.endsAt||0)-Date.now())/1000;
+      const left=Math.max(0,localEnd.at-performance.now())/1000;
       const s=document.getElementById('ts'), b=document.getElementById('tb');
       if(s) s.textContent=Math.ceil(left)+'s';
       if(b) b.style.width=Math.min(100,left/total*100)+'%';
@@ -296,7 +302,7 @@ function render(){
 async function onPick(e){
   const b=e.target.closest('.opt'); if(!b) return;
   const c=+b.dataset.c, st=state;
-  if(st.status!=='open' || Date.now()>(st.endsAt||0)+1500) return;
+  if(st.status!=='open') return;          // 只看大螢幕是否還開著，不用手機時鐘判斷（避免手機和電腦時間不同步就按不了）
   const prev=myVote[st.round];
   myVote[st.round]=c; saveMine();
   document.getElementById('opts').classList.add('voted');
