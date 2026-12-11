@@ -79,8 +79,22 @@ async function firebaseBackend(cfg){
   const hostEmail = (window.HOST_EMAIL||'').trim().toLowerCase();
   return {
     mode:'firebase',
-    onState(cb, onErr){
-      return F.onSnapshot(stateRef, s=>cb(s.exists()? s.data() : {status:'idle'}), e=>{ console.error(e); onErr && onErr(e); });
+    onState(cb, onErr, opts={}){
+      const data=s=>s.exists()? s.data() : {status:'idle'};
+      if(!opts.resilient) return F.onSnapshot(stateRef, s=>cb(data(s)), e=>{ console.error(e); onErr && onErr(e); });
+      // 手機用：iPhone 鎖螢幕／切 App 回來時，連線可能已經斷掉 → 自動重新接上並抓最新題目
+      let unsub=null;
+      const sub=()=>{ if(unsub) try{ unsub(); }catch(e){}
+        unsub=F.onSnapshot(stateRef, s=>cb(data(s)), e=>{ console.error(e); onErr && onErr(e); setTimeout(sub,3000); }); };
+      const pull=async()=>{ try{ cb(data(await F.getDocFromServer(stateRef))); }catch(e){} };
+      const wake=()=>{ if(document.visibilityState==='visible'){ sub(); pull(); } };
+      sub();
+      document.addEventListener('visibilitychange',wake);
+      window.addEventListener('online',wake);
+      window.addEventListener('focus',wake);
+      window.addEventListener('pageshow',e=>{ if(e.persisted) location.reload(); });
+      setInterval(()=>{ if(document.visibilityState==='visible') pull(); },20000);
+      return ()=>unsub && unsub();
     },
     setState(patch){ return F.setDoc(stateRef, patch, {merge:true}); },
     vote(round, choice){

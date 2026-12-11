@@ -33,7 +33,7 @@ export async function showImage(st,src){
 }
 
 // 故障雜訊轉場：舊圖 → 新圖
-export async function glitchTo(st,src,{dur=1600,sound=null}={}){
+export async function glitchTo(st,src,{dur=4500,sound=null,actx=null}={}){
   const next=await loadImg(src); const prev=st.cur||next;
   st.busy=true; st.fit();
   const {cv,ctx,box}=st, W=cv.width, H=cv.height;
@@ -41,12 +41,27 @@ export async function glitchTo(st,src,{dur=1600,sound=null}={}){
   const mk=(im)=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'); g.fillStyle='#000'; g.fillRect(0,0,W,H); const [x,y,w,h]=contain(c,im); g.drawImage(im,x,y,w,h); return c; };
   const A=mk(prev), B=mk(next);
   const t0=performance.now(); let lastSnd=0;
+  // 持續的雜訊底噪（只有有傳 actx 的大螢幕會響）
+  let nz=null;
+  if(actx){ try{
+    const len=actx.sampleRate, buf=actx.createBuffer(1,len,actx.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+    const src2=actx.createBufferSource(); src2.buffer=buf; src2.loop=true;
+    const bp=actx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1200; bp.Q.value=.8;
+    const gn=actx.createGain(); gn.gain.value=.0001;
+    src2.connect(bp); bp.connect(gn); gn.connect(actx.destination); src2.start();
+    nz={src:src2,gn,bp};
+  }catch(e){} }
   await new Promise(res=>{
     (function f(now){
       const k=Math.min(1,(now-t0)/dur);
-      const intensity = Math.sin(Math.PI*Math.min(1,k*1.05)); // 中間最強
-      // 換圖：中段前後快速閃爍
-      let src2 = k<.42? A : k>.62? B : (Math.random()<(k-.42)/.2? B : A);
+      // 強度曲線：慢慢變嚴重（偶爾突然爆一下）→ 最強時換圖 → 慢慢穩定
+      let intensity = k<.55 ? .12+.88*Math.pow(k/.55,1.6) : k<.78 ? 1 : Math.max(0,1-(k-.78)/.22);
+      if(k<.55 && Math.random()<.06) intensity=Math.min(1,intensity+.6);   // 突然的抖動
+      if(k>.9 && Math.random()<.08) intensity=.5;                           // 收尾殘留的小故障
+      // 換圖：最強那段 A、B 快速交錯
+      let src2 = k<.55? A : k>.78? B : (Math.random()<(k-.55)/.23? B : A);
+      if(nz){ try{ nz.gn.gain.setTargetAtTime(.09*intensity*intensity, actx.currentTime, .03); nz.bp.frequency.setTargetAtTime(500+intensity*2500+Math.random()*600, actx.currentTime, .02); }catch(e){} }
       ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
       ctx.drawImage(src2,0,0);
       // 水平切片錯位
@@ -75,6 +90,7 @@ export async function glitchTo(st,src,{dur=1600,sound=null}={}){
       if(k<1) requestAnimationFrame(f); else res();
     })(t0);
   });
+  if(nz){ try{ nz.gn.gain.setTargetAtTime(.0001,actx.currentTime,.05); setTimeout(()=>{ try{ nz.src.stop(); }catch(e){} },300); }catch(e){} }
   box.style.transform=''; box.style.filter='';
   st.cur=next; st.busy=false; drawPlain(st,next);
 }
