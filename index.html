@@ -110,14 +110,14 @@ body.st-alarm #mon #mPl{height:56px}
   <div class="wait"><div class="big">⏳</div><b>連線中…</b></div>
 </main>
 <div id="showWrap"><div id="showBox"></div><div id="showCap"></div></div>
-<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1211c</span></footer>
+<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1211d</span></footer>
 
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
-import { connect, IS_DEMO } from './common.js?v=1211c';
-import { createStage, showImage, glitchTo } from './showfx.js?v=1211c';
-import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1211c';
+import { connect, IS_DEMO } from './common.js?v=1211d';
+import { createStage, showImage, glitchTo } from './showfx.js?v=1211d';
+import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1211d';
 
 /* ---------- 音效（手機）：第一次點畫面就解鎖 ---------- */
 let AC=null, sndOn=false, flatOsc=null;
@@ -153,7 +153,7 @@ function flat(on){
 }
 
 /* ---------- 病人 Monitor（手機） ---------- */
-const sev=makeSev(); let vitK=null, monOn=false;
+const sev=makeSev(); let vitK=null, monOn=false, quiet=false;
 const mon=document.getElementById('mon'), flash=document.getElementById('alarmFlash');
 const cE=document.getElementById('mEcg'), cP=document.getElementById('mPl');
 const MS={ph:0,pp:0,x:0,pe:null,pq:null,lastAl:0,lastNum:0};
@@ -163,6 +163,7 @@ function setMon(st){
   const v=st.vit && st.status!=='show' ? st.vit : null;
   document.body.classList.toggle('has-vit',!!v);
   if(!v){ if(monOn){ monOn=false; mon.classList.remove('on','alarm','crit'); flash.className=''; flat(false); } vitK=null; return; }
+  quiet=!!v.q;
   if(v.k!==vitK){ vitK=v.k; sev.set(v); }
   if(!monOn){ monOn=true; mon.classList.add('on'); requestAnimationFrame(()=>{ sizeMon(); }); }
 }
@@ -182,13 +183,14 @@ function monLoop(now){
       document.getElementById('mSpb').classList.toggle('bad',x.spo2==null||x.spo2<92);
       document.getElementById('mBPb').classList.toggle('bad',as||x.sbp==null||x.sbp<90);
       document.getElementById('mRRb').classList.toggle('bad',x.rr>24||x.rr<8);
-      document.getElementById('mAl').textContent= as?'🚨 ASYSTOLE': x.rhythm==='vf'?'🚨 V-FIB': x.level>=2?'🚨 危急': x.level>=1?'⚠️ 警報':'';
-      mon.classList.toggle('alarm',x.level>=1&&x.level<3); mon.classList.toggle('crit',x.level>=3);
-      flash.className = x.level>=3?'on crit': x.level>=1?'on':'';
+      document.getElementById('mAl').textContent= quiet?(as?'ASYSTOLE':x.rhythm==='vf'?'V-FIB':''): as?'🚨 ASYSTOLE': x.rhythm==='vf'?'🚨 V-FIB': x.level>=2?'🚨 危急': x.level>=1?'⚠️ 警報':'';
+      mon.classList.toggle('alarm',!quiet&&x.level>=1&&x.level<3); mon.classList.toggle('crit',!quiet&&x.level>=3);
+      flash.className = quiet?'': x.level>=3?'on crit': x.level>=1?'on':'';
     }
     // 警報聲
     const ts=now/1000;
-    if(x.rhythm==='asys'){ flat(true); }
+    if(quiet){ flat(false); }
+    else if(x.rhythm==='asys'){ flat(true); }
     else { flat(false);
       if(x.level>=3 && ts-MS.lastAl>1.1){ MS.lastAl=ts; siren(); [0,.14,.28].forEach(w=>tone(1175,.11,.14,'square',w)); if(navigator.vibrate) navigator.vibrate([400,100,400]); }
       else if(x.level>=2 && ts-MS.lastAl>1.7){ MS.lastAl=ts; [0,.17,.34,.7,.87].forEach(w=>tone(988,.13,.14,'square',w)); if(navigator.vibrate) navigator.vibrate([250,80,250,80,250]); }
@@ -198,7 +200,7 @@ function monLoop(now){
     const gE=cE.getContext('2d'), gP=cP.getContext('2d'), W=cE.width, HE=cE.height, HP=cP.height, sub=3;
     for(let i=0;i<sub;i++){
       const d=dt/sub, prevPh=MS.ph, hr=x.hr||0; MS.et=(MS.et||0)+d; MS.ph=(MS.ph+d*hr/60)%1; MS.pp=(MS.pp+d*hr/60)%1;
-      if(x.rhythm==='sinus' && prevPh<.22 && MS.ph>=.22) tone(300+(x.spo2||60)*5,.07,.07,'sine');
+      if(!quiet && x.rhythm==='sinus' && prevPh<.22 && MS.ph>=.22) tone(300+(x.spo2||60)*5,.07,.07,'sine');
       const e=ecgVal(MS.ph,x.rhythm,MS.et,s)+(x.rhythm==='asys'?(Math.random()-.5)*.03:0);
       const ye=HE*.78-e*HE*.62, pa=(x.rhythm==='asys'||x.rhythm==='vf')?0:Math.max(.15,1-s*.8), yp=HP*.9-plethVal(MS.pp)*HP*.75*pa;
       const nx=MS.x+95*dp*d;
