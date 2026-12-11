@@ -161,8 +161,8 @@ summary{cursor:pointer;font-weight:700;font-size:16px;padding:6px 0}
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
-import { connect, IS_DEMO } from './common.js?v=1211h';
-import { createStage, showImage, glitchTo, glitchSound } from './showfx.js?v=1211h';
+import { connect, IS_DEMO } from './common.js?v=1211j';
+import { createStage, showImage, glitchTo, glitchSound } from './showfx.js?v=1211j';
 let phStage=null, phShown=null, phQ=Promise.resolve(), actx=null;
 function hostShow(st){
   const box=document.getElementById('phPrev');
@@ -187,7 +187,7 @@ $('preset').onchange=()=>{ const p=PRESETS[$('preset').value]; if(!p) return; $(
 $('preset').value='0'; $('preset').onchange();
 
 /* ---------- QR ---------- */
-const voteUrl = new URL('index.html?v=1211h', location.href).href;
+const voteUrl = new URL('index.html?v=1211j', location.href).href;
 $('voteUrl').textContent = voteUrl; $('fullUrl').textContent = voteUrl;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent='（QR code 載入失敗，請直接分享上面的網址）'; } }
 makeQR($('qr'),300);
@@ -325,7 +325,7 @@ $('botBtn').onclick=()=>{
 };
 const phSet=async(patch,ok)=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
   try{ await api.setState(patch); $('phMsg').className='msg ok'; $('phMsg').textContent=ok; }catch(e){ $('phMsg').className='msg err'; $('phMsg').textContent='❌ '+e.message+'（是不是還沒用主持人帳號登入？）'; } };
-const bustImg=s=>(!s||/[?]|^(data:|blob:|https?:)/.test(s))? s : s+'?v=1211h';
+const bustImg=s=>(!s||/[?]|^(data:|blob:|https?:)/.test(s))? s : s+'?v=1211j';
 $('phShowA').onclick=()=>phSet({status:'show',img:bustImg($('phA').value.trim()),fx:'fade',caption:$('phCap').value.trim(),round:'show'+Date.now().toString(36)},'✅ 大家手機上正在顯示 A');
 $('phToB').onclick=()=>phSet({status:'show',img:bustImg($('phB').value.trim()),fx:'glitch',caption:$('phCap').value.trim()},'✅ ⚡ 已經變成 B');
 $('phEnd').onclick=()=>phSet({status:'idle'},'✅ 展示結束，手機回到等待畫面');
