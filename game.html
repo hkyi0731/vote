@@ -303,7 +303,7 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 /* =================== VOTE BACKEND =================== */
 let api=null, backendMode='offline';
 try{
-  const m = await import('./common.js?v=1211d');
+  const m = await import('./common.js?v=1211e');
   api = await m.connect();
   backendMode = api.mode;
 }catch(e){ console.warn('投票系統未連線，改用主持人手動選',e); api=null; }
@@ -336,7 +336,7 @@ $('sndBtn').onclick=()=>{ sound=!sound; $('sndBtn').textContent=sound?'🔊':'�
 $('fsBtn').onclick=()=>{ try{ document.fullscreenElement? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){} };
 
 /* =================== QR =================== */
-const voteUrl = new URL('index.html?v=1211d', location.href).href;
+const voteUrl = new URL('index.html?v=1211e', location.href).href;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent=voteUrl; } }
 function showQR(){ makeQR($('qrBig'),600); $('qrUrl').textContent=voteUrl; $('qrOv').classList.add('on'); }
 $('qrBtn').onclick=showQR; $('qrBtn2').onclick=showQR;
@@ -1198,6 +1198,10 @@ async function openWaitingDoor(){
 async function waitingAct(){
   showHint(''); held=null;
   await wait(250);
+  if(GEN===2){                         // 培文：停在驚嘆號（輪迴），不再往下
+    await bigBang('aunt','',true);
+    return;
+  }
   await bigBang();                     // 大驚嘆號 → 開燈演戲
   await votePart();
 }
@@ -1323,7 +1327,7 @@ async function nextGen(){
 }
 
 /* ---------- 惡化程度（大螢幕控制，同步到手機） ---------- */
-let MON=null; import('./monitor.js?v=1211d').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
+let MON=null; import('./monitor.js?v=1211e').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
 const SEV={base:0,rate:0,at:performance.now(),k:0,q:false};   // q = 靜音（不再警報）
 function sevNow(){ return Math.min(1.05,Math.max(0,SEV.base+SEV.rate*(performance.now()-SEV.at)/1000)); }
 async function sevSet(rate,s=null,push=true){
@@ -1584,12 +1588,12 @@ function doorFxFadeOut(){
   const cvd=$('doorFx'); cvd.style.opacity='0';
   return wait(650).then(()=>{ cvd.classList.remove('on'); });
 }
-function bigBang(who='aunt',label='▶ 開始投票'){
+function bigBang(who='aunt',label='▶ 開始投票',noButton=false){
   return new Promise(res=>{
     $('actGo').textContent=label;
     bubble(who,'!',99999);
     const b=$('bang'); b.classList.add('on'); beep(1318,.1,.07); setTimeout(()=>beep(1568,.16,.07),140); setTimeout(()=>beep(2093,.2,.05),300);
-    setTimeout(()=>{ b.classList.add('small'); $('actBar').classList.add('on'); },1800);
+    setTimeout(()=>{ b.classList.add('small'); if(!noButton) $('actBar').classList.add('on'); },1800);
     const go=()=>{ $('actBar').classList.remove('on'); b.classList.remove('on','small'); bubbles=bubbles.filter(x=>x.who!==who); document.removeEventListener('keydown',kd); res(); };
     const kd=e=>{ if((e.key==='Enter'||e.key===' ') && $('actBar').classList.contains('on')){ e.preventDefault(); go(); } };
     document.addEventListener('keydown',kd);
@@ -1598,10 +1602,10 @@ function bigBang(who='aunt',label='▶ 開始投票'){
 }
 
 /* =================== 照片展示（A → 故障 → B） =================== */
-let FX=null; import('./showfx.js?v=1211d').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
+let FX=null; import('./showfx.js?v=1211e').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
 let photoStage=null;
 // 照片加版本號，避免手機／瀏覽器一直顯示舊照片（換照片後把 PHOTO_V 改掉即可）
-const PHOTO_V='1211d';
+const PHOTO_V='1211e';
 const bustImg=s=>(!s||/[?]|^(data:|blob:)/.test(s))? s : s+'?v='+PHOTO_V;
 async function photoScene(a,b,caption='',endLabel='▶ 繼續'){
   if(!FX) return;
