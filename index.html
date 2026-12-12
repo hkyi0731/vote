@@ -103,6 +103,11 @@ body.st-alarm #mon #mPl{height:56px}
 .okbig{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
 .okbig .ic{font-size:80px;animation:tin .6s}
 .okbig b{font-size:30px;color:#3ef08a}
+.docp{display:flex;flex-direction:column;height:calc(100svh - 56.25vw - 70px);min-height:320px;border:2px solid #f3cf6b;border-radius:12px;overflow:hidden;background:#fff}
+.docp .dh{background:#173526;color:#f6dc8a;font-weight:900;padding:8px 12px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.docp .dh span{font-size:12px;color:#9fe8c0;font-weight:600}
+.docp .db{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y pinch-zoom}
+.docp .db img{width:100%;display:block}
 #gvWrap{margin:0 0 6px;width:100%;aspect-ratio:16/9;background:#000;position:relative;border-top:1px solid #1d2a36;border-bottom:1px solid #1d2a36}
 #gv{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 body.has-vit header #sndChip{margin-top:2px}
@@ -145,7 +150,7 @@ body.has-vit header #sndChip{margin-top:2px}
   <div id="conn">連線中…</div>
   <button id="sndChip">🔇 點一下開啟警報音效</button>
 </header>
-<div id="gvWrap"><iframe id="gv" src="game.html?view=1&v=1212i" title="遊戲畫面" scrolling="no"></iframe></div>
+<div id="gvWrap"><iframe id="gv" src="game.html?view=1&v=1212k" title="遊戲畫面" scrolling="no"></iframe></div>
 <div id="r1Card"><div class="cd"><div class="av" id="rcAv"></div><h3 id="rcN"></h3><p id="rcT"></p><button id="rcGo">關閉</button></div></div>
 <div id="toast"></div>
 <div id="mon"><div class="mh"><span>🖥️ 病人 Monitor</span><b id="mAl"></b></div>
@@ -157,14 +162,14 @@ body.has-vit header #sndChip{margin-top:2px}
   <div class="wait"><div class="big">⏳</div><b>連線中…</b></div>
 </main>
 <div id="showWrap"><div id="showBox"></div><div id="showCap"></div></div>
-<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1212i</span></footer>
+<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1212k</span></footer>
 
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
-import { connect, IS_DEMO } from './common.js?v=1212i';
-import { createStage, showImage, glitchTo } from './showfx.js?v=1212i';
-import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1212i';
+import { connect, IS_DEMO } from './common.js?v=1212k';
+import { createStage, showImage, glitchTo } from './showfx.js?v=1212k';
+import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1212k';
 
 /* ---------- 音效（手機）：第一次點畫面就解鎖 ---------- */
 let AC=null, sndOn=false, flatOsc=null;
@@ -217,6 +222,12 @@ function setMon(st){
 let lastT=performance.now();
 function monLoop(now){
   const dt=Math.min(.05,(now-lastT)/1000); lastT=now;
+  // 插管遊戲：手機也有脈搏血氧音，SpO2 低於 90 會警報
+  if(state.status==='steer' && state.scope && !monOn){
+    const sp=state.scope.sp||99, hr=78+Math.max(0,99-sp)*2.6; MS.sch=(MS.sch||0)+dt*hr/60;
+    if(MS.sch>=1){ MS.sch-=1; tone(180+sp*6.2,.08,.06,'sine'); }
+    if(sp<90 && now/1000-(MS.scAl||0)>(sp<82?1.4:2.2)){ MS.scAl=now/1000; [0,.17,.34].forEach(w=>tone(988,.13,.1,'square',w)); if(navigator.vibrate) navigator.vibrate([150,80,150]); }
+  }
   if(monOn){
     const s=sev.now(), x=sevToVitals(s,now/1000), dp=window.devicePixelRatio||1;
     // 數字（每 0.25 秒更新）
@@ -331,7 +342,7 @@ function handleShow(st){
     w.classList.add('on'); if(!stage) stage=createStage(document.getElementById('showBox'));
     document.getElementById('showCap').textContent=st.caption||'';
     if(st.img!==shownImg){ const prev=shownImg; shownImg=st.img;
-      showQ=showQ.then(()=> prev && st.fx==='glitch' ? (navigator.vibrate&&navigator.vibrate([60,40,120]), glitchTo(stage,st.img)) : showImage(stage,st.img)).catch(e=>console.error(e)); }
+      showQ=showQ.then(()=> prev && st.fx==='glitch' ? (navigator.vibrate&&navigator.vibrate([80,60,80,60,200,80,120,60,300,100,700]), glitchTo(stage,st.img)) : showImage(stage,st.img)).catch(e=>console.error(e)); }
   } else { w.classList.remove('on'); shownImg=null; }
 }
 
@@ -350,9 +361,10 @@ function render(){
   const st=state;
   document.body.classList.toggle('st-alarm',st.status==='alarm');
   if(st.status==='steer'){ const lvEl=document.getElementById('stLv'); if(lvEl) lvEl.textContent=`🔦 第 ${st.level||1} / ${st.levels||4} 關：${st.lname||''}`; }
-  const roaming=!!(st.view && st.view.roam) && !['open','closed','steer','steer_done','alarm','rewind','tbc','show'].includes(st.status);
-  const standby=(!st.view || !st.view.map) && !['open','closed','steer','steer_done','alarm','rewind','tbc','show'].includes(st.status);
-  const key=[st.status,st.round,st.result,st.tie,(st.options||[]).join('|'),roaming,standby].join('#');
+  const roaming=!!(st.view && st.view.roam) && !['open','closed','steer','steer_done','alarm','rewind','tbc','show','warn'].includes(st.status);
+  const standby=(!st.view || !st.view.map) && !['open','closed','steer','steer_done','alarm','rewind','tbc','show','warn'].includes(st.status);
+  const docSrc=(st.doc&&st.doc.src&&st.status!=='open'&&st.status!=='closed')?st.doc.src:'';
+  const key=[st.status,st.round,st.result,st.tie,(st.options||[]).join('|'),roaming,standby,docSrc].join('#');
   if(key===viewKey) return;          // 只有生命徵象更新：不要重畫投票按鈕
   viewKey=key;
   clearInterval(tick);
@@ -391,6 +403,10 @@ function render(){
       <div class="mine">${st.wrong ? '' : !mine ? '這題你沒有投票' : st.answer ? (mine===st.answer?'🎉 你答對了！':'你選的是 '+MK(mine-1)) : (mine===w?'🎉 你跟大家選的一樣！':'你投的是 '+MK(mine-1))}</div>
       ${Array.isArray(st.explain) ? `<div class="exl">${st.explain.map((g,i)=>`<div class="${st.answer===i+1?'ok':''}"><b>${MK(i)}</b> ${esc(st.options[i])}<br><span>→ ${esc(g)}</span></div>`).join('')}</div>` : ''}
       <div class="lbl" style="margin-top:14px">看大螢幕，等下一題…</div></div>`;
+  } else if(docSrc){
+    main.innerHTML = `<div class="docp"><div class="dh">📄 ${esc(st.doc.title||'文件')}<span>上下滑動看內容 ↕</span></div><div class="db"><img src="${esc(docSrc)}" alt="${esc(st.doc.title||'文件')}"></div></div>`;
+  } else if(st.status==='warn'){
+    main.innerHTML = `<div class="alarmbig"><div class="ic" style="animation:none">⚠️</div><b style="color:#ffd23f">戲劇效果，請勿模仿</b><div style="color:#cfd8e1">本節目純屬虛構</div></div>`;
   } else if(st.status==='steer'){
     startTaps(st.round);
     main.innerHTML = `<div class="steer"><div class="lv" id="stLv">🔦 第 ${st.level||1} / ${st.levels||4} 關：${esc(st.lname||'')}</div>

@@ -40,21 +40,42 @@ export function createScope(env) {
   // 斑駁的黏膜紋理（每關重新產生）
   let tex = null;
   function makeTex() {
-    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
-    for (let n = 0; n < 260; n++) {
-      const px = Math.random() * 512, py = Math.random() * 512, r = 6 + Math.random() * 40;
-      const gr = x.createRadialGradient(px, py, 0, px, py, r);
-      const light = Math.random() < .5;
-      gr.addColorStop(0, light ? 'rgba(255,190,175,.16)' : 'rgba(120,10,25,.14)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      x.fillStyle = gr; x.fillRect(px - r, py - r, 2 * r, 2 * r);
+    const N = 320, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+    // value noise（幾層疊加）→ 斑駁的粉紅／深紅黏膜
+    const grid = (n) => { const a = new Float32Array((n + 1) * (n + 1)); for (let i = 0; i < a.length; i++) a[i] = Math.random(); return a; };
+    const oct = [[4, .5], [8, .25], [16, .15], [40, .1]].map(([n, w]) => ({ n, w, g: grid(n) }));
+    const img = x.createImageData(N, N), d = img.data;
+    for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+      let v = 0;
+      for (const o of oct) {
+        const fx = px / N * o.n, fy = py / N * o.n, ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy, W1 = o.n + 1;
+        const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+        const a = o.g[iy * W1 + ix], b = o.g[iy * W1 + ix + 1], c2 = o.g[(iy + 1) * W1 + ix], e = o.g[(iy + 1) * W1 + ix + 1];
+        v += o.w * ((a * (1 - sx) + b * sx) * (1 - sy) + (c2 * (1 - sx) + e * sx) * sy);
+      }
+      const q = (py * N + px) * 4;
+      d[q] = 150 + v * 105; d[q + 1] = 40 + v * 95; d[q + 2] = 45 + v * 80; d[q + 3] = 120 + (1 - v) * 70;
     }
+    x.putImageData(img, 0, 0);
     x.lineCap = 'round';
-    for (let n = 0; n < 60; n++) {                     // 微血管
-      let px = Math.random() * 512, py = Math.random() * 512, a = Math.random() * 6.28;
-      x.strokeStyle = `rgba(${150 + Math.random() * 40 | 0},15,30,${.25 + Math.random() * .25})`; x.lineWidth = .6 + Math.random() * 1.4;
-      x.beginPath(); x.moveTo(px, py);
-      for (let j = 0; j < 8; j++) { a += (Math.random() - .5) * 1.1; px += Math.cos(a) * 9; py += Math.sin(a) * 9; x.lineTo(px, py); }
-      x.stroke();
+    for (let n = 0; n < 70; n++) {                     // 分岔的微血管
+      let px = Math.random() * N, py = Math.random() * N, a = Math.random() * 6.28, w = .8 + Math.random() * 1.6;
+      x.strokeStyle = `rgba(${130 + Math.random() * 50 | 0},10,28,${.3 + Math.random() * .3})`;
+      for (let j = 0; j < 9; j++) {
+        x.lineWidth = w; x.beginPath(); x.moveTo(px, py); a += (Math.random() - .5) * 1.0; px += Math.cos(a) * 7; py += Math.sin(a) * 7; x.lineTo(px, py); x.stroke();
+        w *= .9; if (Math.random() < .2) { const b2 = a + (Math.random() < .5 ? .8 : -.8); x.lineWidth = w * .6; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(b2) * 10, py + Math.sin(b2) * 10); x.stroke(); }
+      }
+    }
+    return c;
+  }
+  // 光纖束的蜂巢紋（真的 fiberscope 畫面都有）
+  let honey = null;
+  function makeHoney(R) {
+    const c = document.createElement('canvas'), S = Math.ceil(R * 2); c.width = c.height = S; const x = c.getContext('2d');
+    const r = Math.max(2.2, R / 95), dx = r * 1.732, dy = r * 1.5;
+    x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = Math.max(.8, r * .35);
+    for (let row = 0, y = 0; y < S + dy; row++, y += dy) for (let X = (row % 2) * dx / 2; X < S + dx; X += dx) {
+      x.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; const px = X + Math.cos(a) * r, py = y + Math.sin(a) * r; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.closePath(); x.stroke();
     }
     return c;
   }
@@ -138,6 +159,7 @@ export function createScope(env) {
     if (trans > 0) trans = Math.max(0, trans - dt * 1.4);
     shake = Math.max(0, shake - dt);
     if (!done && env.pub && now - lastPub > (env.fast ? 600 : 1500)) { lastPub = now; env.pub(snap()); }
+    pulseTone(dt, now);
     draw(t);
     // HUD
     const mx = Math.max(6, ...KEYS.map(k => shown[k]));
@@ -145,6 +167,17 @@ export function createScope(env) {
     $('scSp').textContent = Math.round(spo2); $('scSp').parentElement.classList.toggle('bad', spo2 < 90);
     $('scDp').style.width = Math.min(100, depth * 100) + '%';
     requestAnimationFrame(frame);
+  }
+  // 脈搏血氧音：每一下心跳「嗶」一聲，SpO2 越低音調越低、心跳越快；低於 90 會一直警報
+  let hbPh = 0, lastAl = 0;
+  function pulseTone(dt, now) {
+    if (done || !env.soundOn || !env.soundOn()) return;
+    const hr = 78 + Math.max(0, 99 - spo2) * 2.6;
+    hbPh += dt * hr / 60;
+    if (hbPh >= 1) { hbPh -= 1; env.beep(180 + spo2 * 6.2, .08, .06, 'sine'); }
+    if (spo2 < 90 && now - lastAl > (spo2 < 82 ? 1400 : 2200)) {
+      lastAl = now; [0, 170, 340].forEach(w => setTimeout(() => env.beep(988, .13, .08, 'square'), w));
+    }
   }
   function cough() {
     const a = env.getActx && env.getActx(); if (!a || !env.soundOn()) return;
@@ -171,9 +204,11 @@ export function createScope(env) {
     g.fillStyle = bg; g.fillRect(-R, -R, 2 * R, 2 * R);
     // 血管＋紋理
     g.save(); g.translate(ox, oy); g.lineCap = 'round';
-    if (tex) { g.globalAlpha = .9; g.drawImage(tex, -2.2 * k, -2.2 * k, 4.4 * k, 4.4 * k); g.globalAlpha = 1; }
+    if (tex) { g.globalAlpha = .85; g.drawImage(tex, -2.2 * k, -2.2 * k, 4.4 * k, 4.4 * k); g.globalAlpha = 1; }
+    g.filter = `blur(${Math.max(.5, R / 520).toFixed(2)}px)`;
     for (const v of vessels) { g.strokeStyle = 'rgba(150,20,35,.38)'; g.lineWidth = v.w * k; g.beginPath(); v.pts.forEach((p, i) => i ? g.lineTo(p[0] * k, p[1] * k) : g.moveTo(p[0] * k, p[1] * k)); g.stroke(); }
     drawLevel(lv, k, t);
+    g.filter = 'none';
     for (const b of bubbles) { g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(b.x * k, b.y * k, b.r * k, 0, 6.28); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc((b.x - b.r * .3) * k, (b.y - b.r * .3) * k, b.r * k * .3, 0, 6.28); g.fill(); }
     g.restore();
     // 光源在鏡頭中間：中間亮、外圍暗，像真的內視鏡
@@ -186,9 +221,12 @@ export function createScope(env) {
     const vg = g.createRadialGradient(0, 0, R * .35, 0, 0, R);
     vg.addColorStop(0, 'rgba(255,240,220,.12)'); vg.addColorStop(.7, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.75)');
     g.fillStyle = vg; g.fillRect(-R, -R, 2 * R, 2 * R);
+    // 暖色光源（鹵素燈的黃橘色）
+    g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(255,170,90,.35)'; g.fillRect(-R, -R, 2 * R, 2 * R);
+    g.globalCompositeOperation = 'source-over';
     // 光纖蜂巢紋
-    g.fillStyle = 'rgba(0,0,0,.07)'; const st = Math.max(4, R / 70);
-    for (let y = -R; y < R; y += st) for (let x = -R + ((y / st) % 2) * st / 2; x < R; x += st) g.fillRect(x, y, st * .35, st * .35);
+    if (!honey || honey.width !== Math.ceil(R * 2)) honey = makeHoney(R);
+    g.globalAlpha = .22; g.drawImage(honey, -R, -R); g.globalAlpha = 1;
     // 撞到黏膜：一片紅
     if (red > 0) { g.fillStyle = `rgba(190,15,30,${red * .85})`; g.fillRect(-R, -R, 2 * R, 2 * R); }
     if (trans > 0) { g.fillStyle = `rgba(255,245,235,${Math.sin(trans * Math.PI) * .9})`; g.fillRect(-R, -R, 2 * R, 2 * R); }
@@ -212,6 +250,15 @@ export function createScope(env) {
       const gr = g.createRadialGradient(-rx * k * .3, -ry * k * .35, 0, 0, 0, Math.max(rx, ry) * k * 1.05);
       gr.addColorStop(0, mix(base, .28)); gr.addColorStop(.55, base); gr.addColorStop(1, mix(base, -.45));
       g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, rx * k, ry * k, 0, 0, 6.283); g.fill();
+      if (tex) { g.save(); g.clip(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = .55;
+        g.drawImage(tex, -rx * k * 1.2, -ry * k * 1.2, rx * k * 2.4, ry * k * 2.4); g.restore(); }
+      g.strokeStyle = 'rgba(255,235,225,.28)'; g.lineWidth = Math.max(1, Math.min(rx, ry) * k * .06);     // 邊緣受光
+      g.beginPath(); g.ellipse(0, 0, rx * k * .94, ry * k * .94, 0, Math.PI * 1.05, Math.PI * 1.75); g.stroke();
+      for (let q = 0; q < 3 && glint > 0; q++) {                                                         // 濕潤小亮點
+        const qx = (-.2 + q * .22) * rx * k, qy = (-.25 + (q % 2) * .3) * ry * k, qr = Math.min(rx, ry) * k * .08;
+        const qg = g.createRadialGradient(qx, qy, 0, qx, qy, qr); qg.addColorStop(0, `rgba(255,255,255,${glint * .8})`); qg.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = qg; g.beginPath(); g.arc(qx, qy, qr, 0, 6.283); g.fill();
+      }
       if (glint > 0) {
         const sx = -rx * k * .35, sy = -ry * k * .45, sr = Math.min(rx, ry) * k * .45;
         const sg = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
@@ -224,6 +271,10 @@ export function createScope(env) {
       const gr = g.createRadialGradient(x * k, y * k, 0, x * k, y * k, Math.max(rx, ry) * k * 1.25);
       gr.addColorStop(0, '#000'); gr.addColorStop(.45, '#0c0102'); gr.addColorStop(.75, 'rgba(55,6,10,.85)'); gr.addColorStop(1, 'rgba(90,15,20,0)');
       g.fillStyle = gr; g.beginPath(); g.ellipse(x * k, y * k, rx * k * 1.25, ry * k * 1.25, 0, 0, 6.283); g.fill();
+      for (let q = 1; q <= 3; q++) {                    // 通道深處的皺褶
+        const f = 1 - q * .22; g.strokeStyle = `rgba(150,40,45,${.35 - q * .08})`; g.lineWidth = Math.max(1, rx * k * .05);
+        g.beginPath(); g.ellipse(x * k, (y + q * .015) * k, rx * k * f, ry * k * f, 0, Math.PI * .15, Math.PI * .85); g.stroke();
+      }
     };
     const wet = (x1, y1, x2, y2, cx1, cy1, a = .35, w = .012) => {   // 濕亮的反光線
       g.strokeStyle = `rgba(255,250,245,${a})`; g.lineWidth = w * k; g.lineCap = 'round';

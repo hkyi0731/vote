@@ -21,6 +21,31 @@ button{font-family:inherit;cursor:pointer}
 .tbtn{background:#1b2747;border:1px solid #3a4766;color:#fff;border-radius:8px;padding:4px 10px;font-size:13px;white-space:nowrap}
 #stage{position:fixed;top:40px;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
 #wrap{position:relative}
+#warnOv{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#000;opacity:0;transition:opacity .6s}
+#warnOv.on{display:flex}#warnOv.show{opacity:1}
+#warnOv .wb{text-align:center;border:6px solid #ffd23f;border-radius:24px;padding:4vh 6vw;background:repeating-linear-gradient(-45deg,#1a1300 0 24px,#000 24px 48px);box-shadow:0 0 60px rgba(255,210,63,.35)}
+#warnOv .wi{font-size:clamp(50px,9vw,140px);animation:wpulse 1s ease-in-out infinite}
+#warnOv .wt{font-size:clamp(40px,7vw,120px);font-weight:900;color:#ffd23f;letter-spacing:.12em;text-shadow:0 0 24px rgba(255,210,63,.6)}
+#warnOv .ws{font-size:clamp(16px,2vw,30px);color:#e8e0c8;margin-top:2vh;letter-spacing:.2em}
+@keyframes wpulse{50%{transform:scale(1.15)}}
+#docOv{position:fixed;top:52px;right:16px;bottom:16px;width:min(44vw,760px);z-index:13;display:none;flex-direction:column;background:#fff;border:4px solid var(--gold);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden}
+#docOv.on{display:flex;animation:docin .5s cubic-bezier(.2,1.2,.4,1)}
+@keyframes docin{from{transform:translateX(110%)}to{transform:none}}
+#docOv .dh{background:#173526;color:var(--gold2);font-weight:900;font-size:clamp(16px,1.8vw,26px);padding:8px 14px}
+#docOv .dh span{font-size:.65em;color:#9fe8c0;margin-left:8px}
+#docOv .db{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#docOv .db img{width:100%;display:block}
+#docOv .dk{background:#173526;color:#9fb0c0;font-size:12px;text-align:center;padding:4px}
+#laterOv{position:fixed;inset:0;z-index:58;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#1f5a40,#04100a 75%);opacity:0;transition:opacity .5s}
+#laterOv.on{display:flex}#laterOv.show{opacity:1}
+#laterOv .lb{text-align:center;transform:scale(.6) rotate(-4deg);transition:transform .7s cubic-bezier(.2,1.5,.4,1)}
+#laterOv.show .lb{transform:scale(1) rotate(-2deg)}
+#laterOv .lc{font-size:clamp(50px,8vw,130px);animation:lspin 1.4s linear infinite}
+@keyframes lspin{to{transform:rotate(360deg)}}
+#laterOv .lt{font-size:clamp(48px,9vw,150px);font-weight:900;color:#f6dc8a;text-shadow:0 6px 0 #5a4520,0 0 30px rgba(62,240,138,.5);letter-spacing:.08em}
+#laterOv .le{font-size:clamp(18px,2.6vw,40px);color:#9fe8c0;letter-spacing:.45em;margin-top:1vh;font-weight:700}
+body.view #docOv{display:none!important}
+body.view #warnOv .wb{padding:3vh 5vw;border-width:3px}
 body.view #top,body.view #title,body.view #actBar,body.view #vitals,body.view #pad,body.view #hint,body.view .ov,body.view #photoOv,
 body.view #alarmFx,body.view #alarmTxt,body.view #tbcOv,body.view #qrCorner,body.view #r1Ov{display:none!important}
 body.view #stage{top:0}
@@ -260,6 +285,9 @@ body.view #title.standby .row,body.view #title.standby #lockMsg,body.view #title
 <div id="photoOv"><div id="photoBox"></div><div id="photoBar"><button class="gbtn" id="photoBtn">⚡ 變成 B</button></div></div>
 <div id="bang"><div class="bb">!</div></div>
 <div id="r1Ov"><div class="cd"><h3 id="r1N"></h3><p id="r1T"></p><button class="gbtn" id="r1Go">關閉</button></div></div>
+<div id="warnOv"><div class="wb"><div class="wi">⚠️</div><div class="wt">戲劇效果，請勿模仿</div><div class="ws">本節目純屬虛構・如有雷同純屬巧合</div></div></div>
+<div id="docOv"><div class="dh">📄 自費同意書<span>（已去識別化）</span></div><div class="db" id="docBody"><img id="docImg" alt="自費同意書"></div><div class="dk">↑↓ 或滑鼠滾輪捲動</div></div>
+<div id="laterOv"><div class="lb"><div class="lc">🕰️</div><div class="lt">幾分鐘後⋯⋯</div><div class="le">A FEW MOMENTS LATER</div></div></div>
 <div id="alarmFx"></div><div id="alarmTxt">🚨 病人危急 🚨</div>
 <div id="actBar"><button class="gbtn" id="actGo">▶ 開始投票</button></div>
 <div id="vhs"><div class="scan"></div><div class="trk"></div><div class="rw">◀◀ REWIND</div><div class="clk" id="vhsClock">AM 07:20</div><div class="play">PLAY ▶</div></div>
@@ -355,7 +383,7 @@ if(VIEW) document.body.classList.add('view');
 if(VIEW) document.getElementById('title').classList.add('standby');
 let api=null, backendMode='offline';
 if(!VIEW){ try{
-  const m = await import('./common.js?v=1212i');
+  const m = await import('./common.js?v=1212k');
   api = await m.connect();
   backendMode = api.mode;
 }catch(e){ console.warn('投票系統未連線，改用主持人手動選',e); api=null; } }
@@ -368,7 +396,7 @@ function updateGate(){
   if(gateOK()){ b.textContent='▶ 進入醫院'; $('lockMsg').style.display='none';
     // 開場待機：手機也顯示「R1 修煉場」
     let onTitle=true; try{ onTitle=(mode==='title'); }catch(e){}
-    if(onTitle && api && api.isHost() && !STANDBY_SENT){ STANDBY_SENT=true; api.setState({status:'idle',vit:null,fast:FAST,view:{standby:true,map:null,roam:false,ev:null}}).catch(()=>{}); } }
+    if(onTitle && api && api.isHost() && !STANDBY_SENT){ STANDBY_SENT=true; api.setState({status:'idle',vit:null,doc:null,fast:FAST,view:{standby:true,map:null,roam:false,ev:null}}).catch(()=>{}); } }
   else { b.textContent='🔒 主持人登入後開始'; $('lockMsg').style.display=''; }
 }
 function updateNet(){
@@ -392,7 +420,7 @@ $('sndBtn').onclick=()=>{ sound=!sound; $('sndBtn').textContent=sound?'🔊':'�
 $('fsBtn').onclick=()=>{ try{ document.fullscreenElement? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){} };
 
 /* =================== QR =================== */
-const voteUrl = new URL('index.html?v=1212i'+(new URLSearchParams(location.search).has('demo')?'&demo=1':''), location.href).href;
+const voteUrl = new URL('index.html?v=1212k'+(new URLSearchParams(location.search).has('demo')?'&demo=1':''), location.href).href;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent=voteUrl; } }
 function showQR(){ makeQR($('qrBig'),600); $('qrUrl').textContent=voteUrl; $('qrOv').classList.add('on'); }
 $('qrBtn').onclick=showQR; $('qrBtn2').onclick=showQR;
@@ -471,6 +499,17 @@ function buildMaps(){
     MAPS.corr={id:'corr',G,floor:'k',dark:.12,flies:14,npcs:[],trigs:[],
       cartExit:(ch,r)=> STAGE>=3 ? (ch==='X' ? ()=>toPacuBack(r) : null) : (ch==='Q' ? enterOR : null),
       labels:[{t:'第 1 房',r:1.2,c:4,size:5.5},{t:'第 2 房',r:1.2,c:9,size:5.5},{t:'🌲 魔幻森林房 🌲',r:1.05,c:15,size:7}]};
+  }
+  { // 值班室
+    const G=blank('f');
+    fillR(G,0,0,1,19,'w'); for(let r=0;r<ROWS;r++){ G[r][0]='w'; G[r][19]='w'; } for(let c=0;c<COLS;c++) G[11][c]='w';
+    G[11][9]='e'; G[11][10]='e';
+    fillR(G,3,2,3,5,'C');                    // 書桌
+    G[2][1]='L'; G[2][18]='P'; G[10][1]='P';
+    fillR(G,9,2,9,4,'S');                    // 長椅
+    G[5][15]='B'; G[6][15]='B'; G[5][16]='B'; G[6][16]='B';   // 值班床
+    MAPS.duty={id:'duty',G,dark:.38,flies:8,npcs:[],trigs:[],
+      labels:[{t:'🛌 值班室',r:0.5,c:10,size:7},{t:'☎️ 值班手機',r:2.2,c:3.8,size:5}]};
   }
   { // 魔幻森林房（手術室）
     const G=blank('z');
@@ -688,7 +727,9 @@ function onArrive(){
   if(mode!=='walk' || !M) return;
   if(CART.on && cartHere()) return;          // 推床中不觸發一般出口
   const ch=tileAt(P.r,P.c);
+  if(M.id==='pacu' && ch==='e' && STAGE>=4){ held=null; run(toDuty); return; }
   if(M.id==='pacu' && ch==='e'){ held=null; run(()=>goMap('waiting',2,10,'down','🪑 手術室等候室')); return; }
+  if(M.id==='duty' && ch==='B' && STAGE===4){ held=null; run(sleepDuty); return; }
   if(M.id==='outside' && ch==='E'){ if(VIEW){ roamReject(); return; } held=null; run(enterHospital); return; }
   if(M.id==='hall' && ch==='e'){ held=null; run(()=>goMap('outside',5,10,'down','🌙 中國醫藥大學附設醫院')); return; }
   if(M.id==='hall' && ch==='D'){ held=null; run(enterWaiting); return; }
@@ -832,6 +873,16 @@ function drawTile(r,c,t){
       const top=r===4, bot=r===6;
       R(x+2,y+(top?2:0),12,T-(top?2:0)-(bot?2:0),'#7d8b93'); R(x+3,y+(top?3:0),10,T-(top?3:0)-(bot?3:0),'#3a4a55');
       if(r===5){ R(x-5,y+4,7,3,'#3a4a55'); R(x+14,y+4,7,3,'#3a4a55'); }
+      break;
+    }
+    case 'B': {   // 值班床
+      R(x,y,T,T,(r%2)?'#8a6a45':'#82633f'); R(x,y+7,T,1,'#6f5233');
+      const L=c===15, top=r===5;
+      R(L?x+1:x,y+(top?1:0),L?15:14,top?15:13,'#5a3d24');
+      R(L?x+2:x,y+(top?2:0),L?14:13,top?14:11,'#dfe6ea');
+      if(top){ R(L?x+4:x,y+3,L?12:9,6,'#ffffff'); R(L?x+4:x,y+8,L?12:9,1,'#c9d2d8'); }
+      else { R(L?x+2:x,y,L?14:13,11,'#3a6fa8'); R(L?x+2:x,y,L?14:13,2,'#5a8fc8'); }
+      if(!top){ R(L?x+1:x,y+12,L?15:14,3,'#4a311c'); }
       break;
     }
     case 'A': {
@@ -1084,13 +1135,22 @@ function render(){
     const lift=(CART.on&&bd==='up')?-5:0;   // 往上推時床稍微往前，不會被人擋住
     ents.push({y:br,draw:()=>drawCartBed(bc,br+lift,bd,{patient:CART.patient})});
     if(CART.on && STAGE>=3 && M.id==='pacu') label('▼ 推回這裡',11*T+8,2*T-12+Math.sin(t*5)*2,{size:5.5,bg:'rgba(14,30,22,.85)',col:'#ffe58f'});
-    if(!CART.on && M.id==='pacu') label('▼ 今天的病人',bc+8,br-12+Math.sin(t*5)*2,{size:5.5,bg:'rgba(14,30,22,.85)',col:'#ffe58f'});
+    if(!CART.on && M.id==='pacu' && STAGE>=4) label('▼ 回值班室',10*T,10*T-4+Math.sin(t*5)*2,{size:5.5,bg:'rgba(14,30,22,.85)',col:'#ffe58f'});
+    if(!CART.on && M.id==='pacu' && STAGE<4) label('▼ 今天的病人',bc+8,br-12+Math.sin(t*5)*2,{size:5.5,bg:'rgba(14,30,22,.85)',col:'#ffe58f'});
   }
   if(M.id==='or' && OR_PATIENT) ents.push({y:4*T,draw:()=>drawPatientBlock(10*T+8,5*T+8,true)});
   if(M.id==='or' && XFER){ const k=Math.min(1,(t-XFER.t0)/XFER.dur), e=k*k*(3-2*k);
     ents.push({y:99*T,draw:()=>drawPatientBlock(XFER.from.x+(XFER.to.x-XFER.from.x)*e, XFER.from.y+(XFER.to.y-XFER.from.y)*e-Math.sin(Math.PI*k)*10,false)}); }
+  const SLEEP = M.id==='duty' && STAGE>=5 && mode!=='rewind';
+  if(SLEEP){
+    ents.push({y:py,draw:()=>{ const bx=15*T, by=5*T;
+      R(bx+12,by+3,8,7,LOOKS.me&&LOOKS.me.skin||'#f2c9a0'); R(bx+12,by+2,8,3,LOOKS.me&&LOOKS.me.hair||'#2a1a10');
+      R(bx+2,by+11,28,20,'#3a6fa8'); R(bx+2,by+11,28,3,'#5a8fc8');
+      for(let i=0;i<3;i++){ const k=(t*.6+i/3)%1; label('Z',bx+22+i*5+k*6,by-2-i*6-k*10,{size:5+i*1.5,col:`rgba(220,235,255,${1-k})`,shadow:false,w:900}); }
+    }});
+  } else
   ents.push({y:py,draw:()=>drawHuman((px+8)*2,(py+T)*2-2,P.dance>0?(Math.sin(t*9)>0?'left':'right'):P.dir,P.moving?P.walk:null,LOOKS.me,{dance:P.dance>0})});
-  if(!bubbles.some(b=>b.who==='me') && !(CART.on&&cartHere()&&CART.dir==='up')) label(NAMES.me,px+8,py-21,{size:5.5,bg:'rgba(14,30,22,.8)',col:GEN===2?'#ffd98a':'#bff5d4'});
+  if(!SLEEP && !bubbles.some(b=>b.who==='me') && !(CART.on&&cartHere()&&CART.dir==='up')) label(NAMES.me,px+8,py-21,{size:5.5,bg:'rgba(14,30,22,.8)',col:GEN===2?'#ffd98a':'#bff5d4'});
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
   if(M.id==='or'){ // 無影燈
     const cx=10*T+8;
@@ -1304,6 +1364,44 @@ async function openWaitingDoor(){
   mode='walk';                         // 交還給主持人：自己往前走一步
   /* 提示已關閉 */
 }
+/* ---------- 開場警語：戲劇效果，請勿模仿 ---------- */
+async function showWarnCard(){
+  if(api && api.isHost()){ try{ await api.setState({status:'warn'}); }catch(e){} }
+  const o=$('warnOv'); o.classList.add('on'); await wait(30); o.classList.add('show');
+  beep(440,.25,.07,'square'); setTimeout(()=>beep(440,.25,.07,'square'),350);
+  await wait(3800);
+  o.classList.remove('show'); await wait(600); o.classList.remove('on');
+  if(api && api.isHost()){ try{ await api.setState({status:'idle'}); }catch(e){} }
+}
+/* ---------- 自費同意書（第一幕驚嘆號時，大螢幕＋手機都能看，手機可以上下滑） ---------- */
+const DOC_SRC='consent.jpg?v=1212k';
+let docKey=null;
+async function showDoc(on){
+  const o=$('docOv');
+  if(on){ $('docImg').src=DOC_SRC; $('docBody').scrollTop=0; o.classList.add('on');
+    docKey=e=>{ if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); e.stopPropagation(); $('docBody').scrollBy({top:(e.key==='ArrowDown'?1:-1)*220,behavior:'smooth'}); } };
+    document.addEventListener('keydown',docKey,true);
+  } else { o.classList.remove('on'); if(docKey){ document.removeEventListener('keydown',docKey,true); docKey=null; } }
+  if(api && api.isHost()){ try{ await api.setState({doc: on?{src:DOC_SRC,title:'自費同意書'}:null}); }catch(e){} }
+}
+/* ---------- 「幾分鐘後⋯⋯」轉場 ---------- */
+async function laterCard(){
+  pubView('later');
+  const o=$('laterOv'); o.classList.add('on'); await wait(30); o.classList.add('show');
+  laterSound();
+  await wait(3200);
+  o.classList.remove('show'); await wait(500); o.classList.remove('on');
+}
+function laterSound(){
+  if(!sound) return;
+  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
+  // 原創音效：上滑音＋鐘聲＋輕快的三連音
+  try{ const t0=actx.currentTime, o=actx.createOscillator(), g2=actx.createGain();
+    o.type='triangle'; o.frequency.setValueAtTime(220,t0); o.frequency.exponentialRampToValueAtTime(880,t0+.5);
+    g2.gain.setValueAtTime(.12,t0); g2.gain.exponentialRampToValueAtTime(.0001,t0+.6); o.connect(g2); g2.connect(actx.destination); o.start(t0); o.stop(t0+.65); }catch(e){}
+  setTimeout(()=>chime([1046,1318,1568,2093],.11),550);
+  setTimeout(()=>{ beep(523,.12,.07,'square'); setTimeout(()=>beep(659,.12,.07,'square'),140); setTimeout(()=>beep(784,.3,.07,'square'),280); },1500);
+}
 async function waitingAct(){
   showHint(''); held=null;
   await wait(250);
@@ -1313,7 +1411,9 @@ async function waitingAct(){
     await showTBC();
     return;
   }
-  await bigBang();                     // 大驚嘆號 → 開燈演戲
+  showDoc(true);                       // 大驚嘆號＋自費同意書
+  await bigBang();                     // 開燈演戲 → 按「開始投票」
+  await showDoc(false);
   await votePart();
 }
 async function enterWaiting(){ /* 已由開門動畫直接帶進等候室 */ }
@@ -1379,8 +1479,8 @@ async function transferPatient(){
     ['找上線求救','退刀，叫病人先減肥','想辦法解決製造問題的人','不管三七二十一，先打藥再說'],'C');
   await actButton('▶ 開始插管');             // 演完 → 第三題：大家一起插管
   await intubateGame();
-  await actButton('▶ 手術完成');             // 演完 → 推回恢復室
-  return backToPacu();
+  await laterCard();                          // 幾分鐘後⋯⋯
+  return backToPacu();                        // 手術完成 → 推回恢復室
 }
 /* ---------- 第三場：推回恢復室 → 警報 → 第四題 ---------- */
 async function backToPacu(){
@@ -1426,11 +1526,24 @@ async function parkBed(){
     },
     onReveal:(win)=>{ SEV.q=true; sevSet(win===4?.3:.06); }});   // 公布答案：警報聲、紅光停掉
   await sevStop();                              // 關掉投票畫面：Monitor 也收起來
+  STAGE=4;
   $('wrap').classList.add('dim'); pubView();    // 畫面變暗，讓你們繼續演
+  mode='walk';                                  // 演完 → 自己走下面的門回值班室
+}
+async function toDuty(){
+  chime([392,523]); await fadeTo(true);
+  $('wrap').classList.remove('dim');
+  loadMap('duty',10,10,'up'); await wait(120); await fadeTo(false);
+  showBanner('🛌 值班室');
+  mode='walk';                                  // 走到床上 → 睡覺
+}
+async function sleepDuty(){
+  STAGE=5; Object.assign(P,{r:5,c:15,fr:5,fc:15,t:1,moving:false,dir:'down'}); pubView();
+  chime([659,523,392],.2);
+  await wait(1200);
   mode='walk';
   await actButton('◀◀ 倒轉');
   mode='busy';
-  $('wrap').classList.remove('dim');
   await rewind(null,()=>setHero(2));        // 整段倒帶，落地瞬間換成培文
   return nextGen();
 }
@@ -1454,7 +1567,7 @@ async function nextGen(){
 }
 
 /* ---------- 惡化程度（大螢幕控制，同步到手機） ---------- */
-let MON=null; import('./monitor.js?v=1212i').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
+let MON=null; import('./monitor.js?v=1212k').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
 const SEV={base:0,rate:0,at:performance.now(),k:0,q:false};   // q = 靜音（不再警報）
 function sevNow(){ return Math.min(1.05,Math.max(0,SEV.base+SEV.rate*(performance.now()-SEV.at)/1000)); }
 async function sevSet(rate,s=null,push=true){
@@ -1482,7 +1595,7 @@ function sevShow(){
 let SCOPE=null, SCOPEMOD=null;
 async function intubateGame(){
   held=null;
-  if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212i');
+  if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212k');
   if(api && api.isHost()) api.setState({fast:FAST}).catch(()=>{});
   if(!SCOPE) SCOPE=SCOPEMOD.createScope({api,fast:FAST,isHost:()=>!!(api&&api.isHost()),beep,chime,pub:sc=>{ if(api&&api.isHost()) api.setState({scope:sc}).catch(()=>{}); },
     getActx:()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} return actx; },soundOn:()=>sound});
@@ -1747,10 +1860,10 @@ function bigBang(who='aunt',label='▶ 開始投票',noButton=false){
 }
 
 /* =================== 照片展示（A → 故障 → B） =================== */
-let FX=null; import('./showfx.js?v=1212i').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
+let FX=null; import('./showfx.js?v=1212k').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
 let photoStage=null;
 // 照片加版本號，避免手機／瀏覽器一直顯示舊照片（換照片後把 PHOTO_V 改掉即可）
-const PHOTO_V='1212i';
+const PHOTO_V='1212k';
 const bustImg=s=>(!s||/[?]|^(data:|blob:)/.test(s))? s : s+'?v='+PHOTO_V;
 async function photoScene(a,b,caption='',endLabel='▶ 繼續'){
   if(!FX) return;
@@ -1782,6 +1895,7 @@ document.addEventListener('keydown',e=>{ if(e.code==='Digit2' && e.shiftKey && m
 document.addEventListener('keydown',e=>{
   if(mode!=='walk' || !e.shiftKey) return;
   if(e.code==='Digit3'){ e.preventDefault(); run(async()=>{ buildMaps(); doorOpen=1; STAGE=2; await fadeTo(true); loadMap('or',8,10,'up'); placeCart('or',7,10,'up'); CART.on=false; CART.patient=false; OR_PATIENT=true; await fadeTo(false); await backToPacu(); }); }
+  if(e.code==='Digit5'){ e.preventDefault(); run(async()=>{ buildMaps(); doorOpen=1; STAGE=4; await fadeTo(true); loadMap('pacu',3,11,'up'); placeCart('pacu',2,11,'up'); CART.on=false; CART.locked=true; worldSet(WORLD_AT.pacu); $('wrap').classList.add('dim'); await fadeTo(false); }); }
   if(e.code==='Digit4'){ e.preventDefault(); run(async()=>{ buildMaps(); doorOpen=1; STAGE=3; await fadeTo(true); loadMap('pacu',3,11,'up'); worldSet(WORLD_AT.pacu); await fadeTo(false); await parkBed(); }); }
 });
 // 排練用：自由走動時按 Shift + I 直接玩「大家一起插管」
@@ -1993,12 +2107,15 @@ function restart(){
 }
 $('startBtn').onclick=async()=>{
   if(!gateOK()){ try{ await api.signIn(); }catch(e){ showHint('登入失敗：'+e.message,4000); } updateNet(); if(!gateOK()){ showHint('這個帳號不是主持人帳號，無法開始',4000); return; } }
-  $('title').style.display='none'; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} restart(); };
+  $('title').style.display='none'; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  await showWarnCard(); restart(); };
 
 /* =================== 手機觀看版 =================== */
 let VQ=Promise.resolve(), VSEEN=false, VLASTEV=null, VCUR=null; let VLAST_ST=null;
 const ROAM={on:false,hero:+(localStorage.getItem('ane_r1')||0)};
-window.__viewState=(st)=>{ if(!VIEW) return; VLAST_ST=st; viewScope(st); const v=st&&st.view;
+window.__viewState=(st)=>{ if(!VIEW) return; VLAST_ST=st; viewScope(st);
+  { const w=$('warnOv'), on=st&&st.status==='warn'; if(on && !w.classList.contains('on')){ w.classList.add('on'); setTimeout(()=>w.classList.add('show'),30); } if(!on && w.classList.contains('on')){ w.classList.remove('show','on'); } }
+  const v=st&&st.view;
   const sb=!v || !v.map; $('title').classList.toggle('standby',sb);   // 沒有地圖＝還在開場待機
   if(sb){ VSEEN=false; VCUR=null; return; }
   if(!v.map) return;
@@ -2014,7 +2131,7 @@ let VSCOPE=null;
 async function viewScope(st){
   const s2=st&&st.status;
   if(s2==='steer' || s2==='steer_done'){
-    if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212i');
+    if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212k');
     if(!VSCOPE) VSCOPE=SCOPEMOD.createScope({api:null,isHost:()=>false,beep,chime,getActx:()=>null,soundOn:()=>false});
     if($('doorFx').classList.contains('on') && !VSCOPE.viewing) return;   // 進場動畫還在播
     VSCOPE.viewShow(); if(st.scope) VSCOPE.viewSet(st.scope,st);
@@ -2058,13 +2175,14 @@ async function viewEvent(ev){
   switch(ev.n){
     case 'door': await doorCinematic(); break;
     case 'ordoor': await orDoorCinematic(); break;
-    case 'scope': { if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212i'); await SCOPEMOD.scopeIntro($('doorFx'),beep); $('doorFx').classList.remove('on'); $('doorFx').style.opacity='0'; if(VLAST_ST) viewScope(VLAST_ST); break; }
+    case 'scope': { if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212k'); await SCOPEMOD.scopeIntro($('doorFx'),beep); $('doorFx').classList.remove('on'); $('doorFx').style.opacity='0'; if(VLAST_ST) viewScope(VLAST_ST); break; }
     case 'bang': { bubble(ev.a||'aunt','!',99999); const b=$('bang'); b.classList.add('on'); setTimeout(()=>b.classList.add('small'),1800); break; }
     case 'bangoff': $('bang').classList.remove('on','small'); bubbles=bubbles.filter(x=>x.kind!=='!'); break;
     case 'xfer': { const a=ev.a; if(!a) break; if(a.toTable) CART.patient=false; else OR_PATIENT=false;
       XFER={from:a.from,to:a.to,t0:t,dur:1.1}; setTimeout(()=>{ XFER=null; if(a.toTable) OR_PATIENT=true; else CART.patient=true; },1150); break; }
     case 'rewind': { await rewind(null,null); recReset(); mode='view'; break; }
     case 'bn': if(ev.a) showBanner(ev.a); break;
+    case 'later': await laterCard(); break;
   }
 }
 /* 大門口：觀眾自己的小人可以走來走去（只在自己手機上） */
@@ -2101,7 +2219,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__game={get view(){ return viewSnap(); },P,vote,walkTo,okPressed,get mode(){return mode;},get map(){return M&&M.id;},get door(){return doorOpen;},get cart(){return CART;},sevNow:()=>sevNow(),get stage(){return STAGE;}};
+window.__game={laterCard,toDuty,get view(){ return viewSnap(); },P,vote,walkTo,okPressed,get mode(){return mode;},get map(){return M&&M.id;},get door(){return doorOpen;},get cart(){return CART;},sevNow:()=>sevNow(),get stage(){return STAGE;}};
 </script>
 </body>
 </html>
