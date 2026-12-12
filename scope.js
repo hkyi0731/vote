@@ -37,6 +37,27 @@ export function createScope(env) {
   function size() { const dp = window.devicePixelRatio || 1; cv.width = innerWidth * dp; cv.height = innerHeight * dp; }
   addEventListener('resize', size);
 
+  // 斑駁的黏膜紋理（每關重新產生）
+  let tex = null;
+  function makeTex() {
+    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+    for (let n = 0; n < 260; n++) {
+      const px = Math.random() * 512, py = Math.random() * 512, r = 6 + Math.random() * 40;
+      const gr = x.createRadialGradient(px, py, 0, px, py, r);
+      const light = Math.random() < .5;
+      gr.addColorStop(0, light ? 'rgba(255,190,175,.16)' : 'rgba(120,10,25,.14)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = gr; x.fillRect(px - r, py - r, 2 * r, 2 * r);
+    }
+    x.lineCap = 'round';
+    for (let n = 0; n < 60; n++) {                     // 微血管
+      let px = Math.random() * 512, py = Math.random() * 512, a = Math.random() * 6.28;
+      x.strokeStyle = `rgba(${150 + Math.random() * 40 | 0},15,30,${.25 + Math.random() * .25})`; x.lineWidth = .6 + Math.random() * 1.4;
+      x.beginPath(); x.moveTo(px, py);
+      for (let j = 0; j < 8; j++) { a += (Math.random() - .5) * 1.1; px += Math.cos(a) * 9; py += Math.sin(a) * 9; x.lineTo(px, py); }
+      x.stroke();
+    }
+    return c;
+  }
   // ---------- 可以點的能量 ----------
   const E = { u: 0, d: 0, l: 0, r: 0, f: 0 };          // 最近的能量（會慢慢衰減）
   const shown = { u: 0, d: 0, l: 0, r: 0, f: 0 };
@@ -56,10 +77,12 @@ export function createScope(env) {
   // ---------- 遊戲狀態 ----------
   let running = false, lv = 0, depth = 0, spo2 = 99, red = 0, shake = 0, trans = 0, done = false;
   const cam = { x: 0, y: 0 }, base = { x: 0, y: 0 };
-  let vessels = [], bubbles = [], t0 = 0, lastT = 0, lastBump = 0, lastCough = 0, round = '', lastPub = 0;
+  let decor = [], vessels = [], bubbles = [], t0 = 0, lastT = 0, lastBump = 0, lastCough = 0, round = '', lastPub = 0;
   const snap = () => ({ x: +cam.x.toFixed(3), y: +cam.y.toFixed(3), bx: +base.x.toFixed(3), by: +base.y.toFixed(3), lv, dp: +depth.toFixed(3), rd: +red.toFixed(2), sp: Math.round(spo2) });
 
   function newLevel(i) {
+    decor = Array.from({ length: 16 }, () => { const a2 = Math.random() * 6.28, r2 = .35 + Math.random() * .55; return { x: Math.cos(a2) * r2 * 1.1, y: .1 + Math.sin(a2) * r2 * .8, r: .035 + Math.random() * .04 }; }).filter(d => Math.hypot(d.x, d.y - .16) > .42 && d.y > -.3);
+    tex = makeTex();
     lv = i; depth = 0; cam.x = cam.y = 0;
     const a = Math.random() * Math.PI * 2, r = .55 + Math.random() * .2;
     base.x = Math.cos(a) * r; base.y = Math.sin(a) * r;
@@ -114,7 +137,7 @@ export function createScope(env) {
     }
     if (trans > 0) trans = Math.max(0, trans - dt * 1.4);
     shake = Math.max(0, shake - dt);
-    if (!done && env.pub && now - lastPub > (env.fast ? 400 : 1500)) { lastPub = now; env.pub(snap()); }
+    if (!done && env.pub && now - lastPub > (env.fast ? 600 : 1500)) { lastPub = now; env.pub(snap()); }
     draw(t);
     // HUD
     const mx = Math.max(6, ...KEYS.map(k => shown[k]));
@@ -146,12 +169,19 @@ export function createScope(env) {
     const bg = g.createRadialGradient(0, 0, R * .05, 0, 0, R * 1.05);
     bg.addColorStop(0, '#ffb7a4'); bg.addColorStop(.45, '#e56f66'); bg.addColorStop(1, '#5c0f14');
     g.fillStyle = bg; g.fillRect(-R, -R, 2 * R, 2 * R);
-    // 血管
+    // 血管＋紋理
     g.save(); g.translate(ox, oy); g.lineCap = 'round';
+    if (tex) { g.globalAlpha = .9; g.drawImage(tex, -2.2 * k, -2.2 * k, 4.4 * k, 4.4 * k); g.globalAlpha = 1; }
     for (const v of vessels) { g.strokeStyle = 'rgba(150,20,35,.38)'; g.lineWidth = v.w * k; g.beginPath(); v.pts.forEach((p, i) => i ? g.lineTo(p[0] * k, p[1] * k) : g.moveTo(p[0] * k, p[1] * k)); g.stroke(); }
     drawLevel(lv, k, t);
     for (const b of bubbles) { g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(b.x * k, b.y * k, b.r * k, 0, 6.28); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc((b.x - b.r * .3) * k, (b.y - b.r * .3) * k, b.r * k * .3, 0, 6.28); g.fill(); }
     g.restore();
+    // 光源在鏡頭中間：中間亮、外圍暗，像真的內視鏡
+    g.globalCompositeOperation = 'soft-light';
+    const lt = g.createRadialGradient(0, 0, 0, 0, 0, R);
+    lt.addColorStop(0, 'rgba(255,240,225,.55)'); lt.addColorStop(.5, 'rgba(255,200,180,.15)'); lt.addColorStop(1, 'rgba(0,0,0,.6)');
+    g.fillStyle = lt; g.fillRect(-R, -R, 2 * R, 2 * R);
+    g.globalCompositeOperation = 'source-over';
     // 鏡頭光暈與暗角
     const vg = g.createRadialGradient(0, 0, R * .35, 0, 0, R);
     vg.addColorStop(0, 'rgba(255,240,220,.12)'); vg.addColorStop(.7, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.75)');
@@ -172,55 +202,95 @@ export function createScope(env) {
     g.beginPath(); g.arc(0, 0, R * .2, 0, Math.PI * 2); g.stroke();
     g.restore();
   }
-  // 各關的解剖構造（以洞口為原點，單位＝鏡頭半徑）
+  // 各關的解剖構造（以洞口為原點，單位＝鏡頭半徑）——用漸層做出立體、濕潤的黏膜
+  const hex2 = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const mix = (h, f) => { const [r, g2, b] = hex2(h); const m = f > 0 ? (c => c + (255 - c) * f) : (c => c * (1 + f)); return `rgb(${m(r) | 0},${m(g2) | 0},${m(b) | 0})`; };
   function drawLevel(i, k, t) {
-    const E2 = (x, y, rx, ry, col, rot = 0) => { g.fillStyle = col; g.beginPath(); g.ellipse(x * k, y * k, rx * k, ry * k, rot, 0, 6.283); g.fill(); };
-    const hole = (rx, ry, x = 0, y = 0) => {
-      const gr = g.createRadialGradient(x * k, y * k, 0, x * k, y * k, Math.max(rx, ry) * k);
-      gr.addColorStop(0, '#050102'); gr.addColorStop(.7, '#1d0306'); gr.addColorStop(1, 'rgba(60,8,12,0)');
-      g.fillStyle = gr; g.beginPath(); g.ellipse(x * k, y * k, rx * k, ry * k, 0, 0, 6.283); g.fill();
+    // 立體組織：亮面朝鏡頭中心、邊緣變暗，再加一點濕亮反光
+    const tis = (x, y, rx, ry, base, rot = 0, glint = .5) => {
+      g.save(); g.translate(x * k, y * k); g.rotate(rot);
+      const gr = g.createRadialGradient(-rx * k * .3, -ry * k * .35, 0, 0, 0, Math.max(rx, ry) * k * 1.05);
+      gr.addColorStop(0, mix(base, .28)); gr.addColorStop(.55, base); gr.addColorStop(1, mix(base, -.45));
+      g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, rx * k, ry * k, 0, 0, 6.283); g.fill();
+      if (glint > 0) {
+        const sx = -rx * k * .35, sy = -ry * k * .45, sr = Math.min(rx, ry) * k * .45;
+        const sg = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
+        sg.addColorStop(0, `rgba(255,255,255,${glint})`); sg.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = sg; g.beginPath(); g.ellipse(sx, sy, sr * 1.3, sr * .7, -.4, 0, 6.283); g.fill();
+      }
+      g.restore();
     };
-    if (i === 0) {          // 鼻子：左邊是平平的鼻中膈，右邊是一顆顆鼻甲，中間一條縫
-      hole(.14, .34);
-      E2(-.75, 0, .55, 1.3, '#f0a497'); E2(-.42, 0, .2, 1.1, 'rgba(255,200,185,.45)');               // 鼻中膈
-      E2(.52, .42, .42, .3, '#e6857a'); E2(.46, .38, .3, .2, '#f09a8e');                              // 下鼻甲
-      E2(.6, -.32, .32, .22, '#e27e74'); E2(.55, -.35, .22, .14, '#ee968a');                         // 中鼻甲
-      E2(0, .62, .5, .14, 'rgba(255,255,255,.18)');                                                   // 鼻涕反光
-    } else if (i === 1) {   // 咽部：上方是軟顎的弧，後咽壁有淋巴顆粒，往下的通道
-      hole(.34, .24, 0, .12);
-      g.fillStyle = '#f2a99c'; g.beginPath(); g.ellipse(0, -.55 * k, .9 * k, .38 * k, 0, 0, Math.PI); g.fill();   // 軟顎
-      g.strokeStyle = '#c96a62'; g.lineWidth = .02 * k; g.beginPath(); g.ellipse(0, -.55 * k, .9 * k, .38 * k, 0, .2, Math.PI - .2); g.stroke();
-      for (const [x, y] of [[-.5, .2], [-.35, .45], [.42, .3], [.55, .05], [-.6, -.05], [.25, .55]]) E2(x, y, .06, .05, 'rgba(240,150,140,.9)');
-    } else if (i === 2) {   // 喉部：上方一片弧形的會厭，下面是黑洞
-      hole(.3, .2, 0, .08);
-      g.fillStyle = '#f5b9aa'; g.beginPath(); g.moveTo(-.42 * k, -.05 * k);
-      g.quadraticCurveTo(0, -.55 * k, .42 * k, -.05 * k); g.quadraticCurveTo(0, -.22 * k, -.42 * k, -.05 * k); g.fill();
-      g.strokeStyle = '#c46c64'; g.lineWidth = .02 * k; g.beginPath(); g.moveTo(-.42 * k, -.05 * k); g.quadraticCurveTo(0, -.55 * k, .42 * k, -.05 * k); g.stroke();
-      E2(-.3, .38, .16, .1, '#e9988c'); E2(.3, .38, .16, .1, '#e9988c');
-    } else if (i === 3) {   // 聲帶：倒 V 的白色聲帶，中間三角形聲門
-      const open = .75 + .25 * Math.sin(t * 1.6);       // 聲門一開一合（呼吸）
-      g.fillStyle = '#070103'; g.beginPath(); g.moveTo(0, -.3 * k); g.lineTo(-.17 * open * k, .28 * k); g.lineTo(.17 * open * k, .28 * k); g.closePath(); g.fill();
-      g.strokeStyle = '#f6f1ea'; g.lineWidth = .06 * k; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(-.02 * k, -.3 * k); g.lineTo(-.2 * open * k, .3 * k); g.stroke();
-      g.beginPath(); g.moveTo(.02 * k, -.3 * k); g.lineTo(.2 * open * k, .3 * k); g.stroke();
-      g.strokeStyle = '#e7a59a'; g.lineWidth = .05 * k;
-      g.beginPath(); g.moveTo(-.06 * k, -.32 * k); g.lineTo(-.3 * k, .32 * k); g.stroke();
-      g.beginPath(); g.moveTo(.06 * k, -.32 * k); g.lineTo(.3 * k, .32 * k); g.stroke();
-      E2(-.2, .42, .11, .09, '#efa597'); E2(.2, .42, .11, .09, '#efa597');
-      g.fillStyle = '#f5b9aa'; g.beginPath(); g.ellipse(0, -.62 * k, .4 * k, .14 * k, 0, Math.PI, 0); g.fill();
-    } else if (i === 99) {  // （舊的氣管關，保留不用）
-      for (let j = 5; j >= 1; j--) {
-        const rr = j * .17;
-        g.strokeStyle = `rgba(250,232,220,${.25 + .12 * (6 - j)})`; g.lineWidth = .035 * k;
-        g.beginPath(); g.ellipse(0, 0, rr * k, rr * .92 * k, 0, Math.PI * .92, Math.PI * 2.08); g.stroke();
+    const hole = (rx, ry, x = 0, y = 0) => {      // 深處：越裡面越黑，邊緣有一圈暗紅陰影
+      const gr = g.createRadialGradient(x * k, y * k, 0, x * k, y * k, Math.max(rx, ry) * k * 1.25);
+      gr.addColorStop(0, '#000'); gr.addColorStop(.45, '#0c0102'); gr.addColorStop(.75, 'rgba(55,6,10,.85)'); gr.addColorStop(1, 'rgba(90,15,20,0)');
+      g.fillStyle = gr; g.beginPath(); g.ellipse(x * k, y * k, rx * k * 1.25, ry * k * 1.25, 0, 0, 6.283); g.fill();
+    };
+    const wet = (x1, y1, x2, y2, cx1, cy1, a = .35, w = .012) => {   // 濕亮的反光線
+      g.strokeStyle = `rgba(255,250,245,${a})`; g.lineWidth = w * k; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x1 * k, y1 * k); g.quadraticCurveTo(cx1 * k, cy1 * k, x2 * k, y2 * k); g.stroke();
+    };
+    const mucus = (x1, y1, x2, y2, sag) => {      // 一條黏液絲
+      g.strokeStyle = 'rgba(255,245,235,.28)'; g.lineWidth = .008 * k;
+      g.beginPath(); g.moveTo(x1 * k, y1 * k); g.quadraticCurveTo((x1 + x2) / 2 * k, ((y1 + y2) / 2 + sag) * k, x2 * k, y2 * k); g.stroke();
+    };
+    if (i === 0) {          // 鼻子：左邊鼻中膈、右邊下鼻甲和中鼻甲，中間是往後走的黑色通道
+      hole(.16, .4);
+      tis(-.95, 0, .62, 1.5, '#e9968a', 0, .35);
+      tis(0, 1.05, 1.0, .32, '#df857b', 0, .25);
+      tis(.62, .5, .5, .36, '#dc7c72', -.15, .6);
+      tis(.66, -.42, .38, .25, '#d8746b', .2, .55);
+      tis(.95, .05, .3, .2, '#c96a62', 0, .2);
+      wet(-.5, -.8, -.45, .7, -.38, 0, .3);
+      wet(.3, .32, .75, .25, .5, .18, .4);
+      mucus(-.18, -.2, .2, -.12, .12); mucus(-.2, .25, .25, .3, .08);
+    } else if (i === 1) {   // 咽部：上面是軟顎，後咽壁一顆顆淋巴濾泡，往下是口咽通道
+      tis(-.85, .15, .38, 1.0, '#d46d66', 0, .25); tis(.85, .15, .38, 1.0, '#d46d66', 0, .25);
+      for (const d of decor) tis(d.x, d.y, d.r, d.r * .85, '#ea8c82', 0, .45);
+      hole(.36, .26, 0, .16);
+      tis(0, -.68, 1.05, .44, '#ef9f92', 0, .45);
+      tis(0, -.3, .07, .14, '#f0a598', 0, .5);       // 懸壅垂尖端
+      wet(-.6, -.42, .6, -.42, 0, -.24, .35);
+      mucus(-.15, .05, .18, .1, .1);
+    } else if (i === 2) {   // 喉部：舌根、會厭谷、會厭、兩側梨狀窩、杓狀軟骨，深處是聲門
+      tis(0, -1.0, 1.15, .48, '#e3887e', 0, .3);
+      g.fillStyle = 'rgba(60,8,12,.55)'; g.beginPath(); g.ellipse(0, -.55 * k, .5 * k, .08 * k, 0, 0, 6.283); g.fill();
+      hole(.13, .2, -.56, .32); hole(.13, .2, .56, .32);
+      hole(.24, .2, 0, .14);
+      g.strokeStyle = 'rgba(245,240,232,.55)'; g.lineWidth = .022 * k;          // 深處隱約看到聲帶
+      g.beginPath(); g.moveTo(-.02 * k, .02 * k); g.lineTo(-.1 * k, .26 * k); g.moveTo(.02 * k, .02 * k); g.lineTo(.1 * k, .26 * k); g.stroke();
+      g.strokeStyle = '#e39a8e'; g.lineWidth = .07 * k; g.lineCap = 'round';     // 杓會厭皺襞
+      g.beginPath(); g.moveTo(-.4 * k, -.18 * k); g.quadraticCurveTo(-.36 * k, .25 * k, -.2 * k, .44 * k); g.stroke();
+      g.beginPath(); g.moveTo(.4 * k, -.18 * k); g.quadraticCurveTo(.36 * k, .25 * k, .2 * k, .44 * k); g.stroke();
+      tis(-.19, .46, .12, .1, '#eda497', 0, .5); tis(.19, .46, .12, .1, '#eda497', 0, .5);
+      const eg = g.createLinearGradient(0, -.5 * k, 0, -.05 * k);              // 會厭（像一片捲起來的葉子）
+      eg.addColorStop(0, '#f8cdbf'); eg.addColorStop(1, '#df8f84');
+      g.fillStyle = eg; g.beginPath(); g.moveTo(-.44 * k, -.12 * k);
+      g.bezierCurveTo(-.4 * k, -.5 * k, .4 * k, -.5 * k, .44 * k, -.12 * k);
+      g.bezierCurveTo(.25 * k, -.24 * k, -.25 * k, -.24 * k, -.44 * k, -.12 * k); g.fill();
+      g.strokeStyle = 'rgba(255,244,236,.75)'; g.lineWidth = .014 * k;
+      g.beginPath(); g.moveTo(-.4 * k, -.17 * k); g.bezierCurveTo(-.36 * k, -.46 * k, .36 * k, -.46 * k, .4 * k, -.17 * k); g.stroke();
+      mucus(-.1, -.08, .12, -.05, .05);
+    } else if (i === 3) {   // 聲帶：粉色假聲帶在外、珍珠白真聲帶 V 字形，聲門裡看得到氣管環
+      const open = .72 + .28 * Math.sin(t * 1.6);        // 隨呼吸一開一合
+      tis(0, -.78, .45, .17, '#f2b4a7', 0, .45);           // 會厭尖端
+      tis(-.2, .45, .13, .11, '#eda497', 0, .5); tis(.2, .45, .13, .11, '#eda497', 0, .5);
+      g.save(); g.beginPath(); g.moveTo(0, -.32 * k); g.lineTo(-.19 * open * k, .3 * k); g.lineTo(.19 * open * k, .3 * k); g.closePath();
+      g.fillStyle = '#050102'; g.fill(); g.clip();
+      for (let j = 1; j <= 4; j++) { g.strokeStyle = `rgba(240,220,210,${.12 + j * .04})`; g.lineWidth = .012 * k;
+        g.beginPath(); g.ellipse(0, .2 * k, j * .06 * k, j * .035 * k, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); }
+      g.restore();
+      g.lineCap = 'round';
+      for (const sd of [-1, 1]) {
+        g.strokeStyle = '#e59c90'; g.lineWidth = .075 * k;                       // 假聲帶
+        g.beginPath(); g.moveTo(sd * .06 * k, -.34 * k); g.lineTo(sd * .33 * k, .34 * k); g.stroke();
+        const cg = g.createLinearGradient(sd * .02 * k, -.3 * k, sd * .22 * k, .3 * k);   // 真聲帶：珍珠白
+        cg.addColorStop(0, '#fffaf4'); cg.addColorStop(1, '#eee2d6');
+        g.strokeStyle = cg; g.lineWidth = .055 * k;
+        g.beginPath(); g.moveTo(sd * .015 * k, -.31 * k); g.lineTo(sd * .2 * open * k, .31 * k); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = .012 * k;
+        g.beginPath(); g.moveTo(sd * .01 * k, -.28 * k); g.lineTo(sd * .19 * open * k, .27 * k); g.stroke();
       }
-      hole(.16, .15);
-      if (depth > .35) {      // 隆突：分成左右兩個洞
-        const a = Math.min(1, (depth - .35) / .4);
-        g.fillStyle = `rgba(240,170,155,${a})`; g.beginPath(); g.ellipse(0, 0, .025 * k, .12 * k, 0, 0, 6.283); g.fill();
-        g.fillStyle = `rgba(5,1,2,${a})`; g.beginPath(); g.ellipse(-.07 * k, .01 * k, .05 * k, .09 * k, 0, 0, 6.283); g.fill();
-        g.beginPath(); g.ellipse(.07 * k, .01 * k, .05 * k, .09 * k, 0, 0, 6.283); g.fill();
-      }
+      mucus(-.12, -.05, .1, .02, .06);
     }
   }
 
@@ -294,6 +364,8 @@ export function createScope(env) {
     requestAnimationFrame(viewFrame);
   }
   function newLevelLocal(i) {
+    decor = Array.from({ length: 16 }, () => { const a2 = Math.random() * 6.28, r2 = .35 + Math.random() * .55; return { x: Math.cos(a2) * r2 * 1.1, y: .1 + Math.sin(a2) * r2 * .8, r: .035 + Math.random() * .04 }; }).filter(d => Math.hypot(d.x, d.y - .16) > .42 && d.y > -.3);
+    tex = makeTex();
     lv = Math.max(0, i | 0);
     vessels = Array.from({ length: 26 }, () => {
       const x = (Math.random() - .5) * 4, y = (Math.random() - .5) * 4, pts = [[x, y]];
