@@ -150,7 +150,7 @@ body.has-vit header #sndChip{margin-top:2px}
   <div id="conn">連線中…</div>
   <button id="sndChip">🔇 點一下開啟警報音效</button>
 </header>
-<div id="gvWrap"><iframe id="gv" src="game.html?view=1&v=1212k" title="遊戲畫面" scrolling="no"></iframe></div>
+<div id="gvWrap"><iframe id="gv" src="game.html?view=1&v=1212m" title="遊戲畫面" scrolling="no"></iframe></div>
 <div id="r1Card"><div class="cd"><div class="av" id="rcAv"></div><h3 id="rcN"></h3><p id="rcT"></p><button id="rcGo">關閉</button></div></div>
 <div id="toast"></div>
 <div id="mon"><div class="mh"><span>🖥️ 病人 Monitor</span><b id="mAl"></b></div>
@@ -162,14 +162,14 @@ body.has-vit header #sndChip{margin-top:2px}
   <div class="wait"><div class="big">⏳</div><b>連線中…</b></div>
 </main>
 <div id="showWrap"><div id="showBox"></div><div id="showCap"></div></div>
-<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1212k</span></footer>
+<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1212m</span></footer>
 
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
-import { connect, IS_DEMO } from './common.js?v=1212k';
-import { createStage, showImage, glitchTo } from './showfx.js?v=1212k';
-import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1212k';
+import { connect, IS_DEMO } from './common.js?v=1212m';
+import { createStage, showImage, glitchTo } from './showfx.js?v=1212m';
+import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1212m';
 
 /* ---------- 音效（手機）：第一次點畫面就解鎖 ---------- */
 let AC=null, sndOn=false, flatOsc=null;
