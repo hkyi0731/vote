@@ -81,6 +81,50 @@ body.st-alarm #mon #mPl{height:56px}
 #mon .mh b{font-size:18px;animation:mblink .5s steps(1) infinite}
 #mon.crit{animation:malarm .3s infinite,mshake .12s infinite}
 @keyframes mshake{25%{transform:translate(-3px,1px)}50%{transform:translate(2px,-2px)}75%{transform:translate(-1px,-2px)}}
+.tbcp{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:10px;
+  background:radial-gradient(ellipse at center,rgba(20,60,40,.7),transparent 70%)}
+.tbcp .l{font-size:23px;font-weight:900;color:#f3dfa8;line-height:1.5;opacity:0;animation:tin 1s forwards}
+.tbcp .l.a{animation-delay:.3s}.tbcp .l.b{animation-delay:1.5s}
+@keyframes tin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.tbcp .tbc{margin-top:26px;font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;font-weight:900;font-style:italic;font-size:32px;white-space:nowrap;color:#fff;
+  text-shadow:3px 3px 0 #0b3d2a,0 0 20px rgba(255,210,63,.6);opacity:0;animation:tslide .9s cubic-bezier(.2,.9,.25,1.15) 3.1s forwards}
+.tbcp .tbc span{color:#ffd23f}
+@keyframes tslide{from{opacity:0;transform:translateX(100vw)}to{opacity:1;transform:none}}
+.steer{flex:1;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:4px;user-select:none;-webkit-user-select:none}
+.steer .lv{font-size:20px;font-weight:900;color:#ffd23f}
+.steer .tip{font-size:14px;color:#cfd8e1;text-align:center}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:10px;width:min(92vw,380px);aspect-ratio:1;touch-action:manipulation}
+.pad button{border:0;border-radius:18px;font-size:44px;font-weight:900;color:#fff;background:#1d3550;box-shadow:0 6px 0 #0d1c2c;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:inherit}
+.pad button:active,.pad button.hit{transform:translateY(4px);box-shadow:0 2px 0 #0d1c2c;background:#2f7de1}
+.pad .pf{background:#c46a10;box-shadow:0 6px 0 #6a3a08;font-size:24px;line-height:1.1}
+.pad .pf:active,.pad .pf.hit{background:#ff9f1c;box-shadow:0 2px 0 #6a3a08}
+.pad .sp{visibility:hidden}
+.steer .cnt{font-size:15px;color:#9fb0c0}
+.okbig{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.okbig .ic{font-size:80px;animation:tin .6s}
+.okbig b{font-size:30px;color:#3ef08a}
+#gvWrap{margin:0 0 6px;width:100%;aspect-ratio:16/9;background:#000;position:relative;border-top:1px solid #1d2a36;border-bottom:1px solid #1d2a36}
+#gv{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+body.has-vit header #sndChip{margin-top:2px}
+.roam{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;user-select:none;-webkit-user-select:none}
+.roam .tip{font-size:14px;color:#cfd8e1;text-align:center;line-height:1.5}
+.pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:min(94vw,420px)}
+.pick button{border:2px solid #2b3658;background:#121a23;color:#fff;border-radius:12px;padding:8px 2px;font-size:14px;font-weight:900;font-family:inherit}
+.pick button i{display:block;width:22px;height:22px;border-radius:50%;margin:0 auto 4px;border:2px solid #fff}
+.pick button.on{border-color:#ffd23f;box-shadow:0 0 12px rgba(255,210,63,.5)}
+.rpad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px;width:min(70vw,260px);aspect-ratio:1;touch-action:none}
+.rpad button{border:0;border-radius:16px;font-size:34px;color:#fff;background:#1d3550;box-shadow:0 5px 0 #0d1c2c;touch-action:none;-webkit-tap-highlight-color:transparent}
+.rpad button:active,.rpad button.hit{transform:translateY(3px);box-shadow:0 2px 0 #0d1c2c;background:#2f7de1}
+.rpad .sp{visibility:hidden}
+#r1Card{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.65);padding:20px}
+#r1Card.on{display:flex}
+#r1Card .cd{background:linear-gradient(#173526,#0c1c14);border:3px solid #c9a55a;border-radius:18px;padding:22px 20px;width:100%;max-width:380px;text-align:center}
+#r1Card .av{width:64px;height:64px;border-radius:50%;margin:0 auto 10px;border:3px solid #fff}
+#r1Card h3{font-size:28px;color:#f3cf6b;font-weight:900}
+#r1Card p{font-size:17px;color:#e8f2ec;margin:12px 0 18px;line-height:1.6;white-space:pre-wrap}
+#r1Card button{background:#c9a55a;color:#111;border:0;border-radius:10px;padding:10px 26px;font-size:17px;font-weight:900;font-family:inherit}
+#toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);z-index:70;background:#b3122b;color:#fff;font-size:26px;font-weight:900;padding:16px 24px;border-radius:16px;opacity:0;pointer-events:none;transition:all .25s;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #alarmFlash{position:fixed;inset:0;pointer-events:none;z-index:40;display:none}
 #alarmFlash.on{display:block;animation:aflash 1s infinite}
 #alarmFlash.crit{animation:aflash .45s infinite}
@@ -101,6 +145,9 @@ body.st-alarm #mon #mPl{height:56px}
   <div id="conn">連線中…</div>
   <button id="sndChip">🔇 點一下開啟警報音效</button>
 </header>
+<div id="gvWrap"><iframe id="gv" src="game.html?view=1&v=1212a" title="遊戲畫面" scrolling="no"></iframe></div>
+<div id="r1Card"><div class="cd"><div class="av" id="rcAv"></div><h3 id="rcN"></h3><p id="rcT"></p><button id="rcGo">關閉</button></div></div>
+<div id="toast"></div>
 <div id="mon"><div class="mh"><span>🖥️ 病人 Monitor</span><b id="mAl"></b></div>
   <canvas id="mEcg"></canvas><canvas id="mPl"></canvas>
   <div class="mg"><div class="mhr" id="mHRb"><i>HR</i><b id="mHR">--</b></div><div class="msp" id="mSpb"><i>SpO₂</i><b id="mSp">--</b></div>
@@ -110,14 +157,14 @@ body.st-alarm #mon #mPl{height:56px}
   <div class="wait"><div class="big">⏳</div><b>連線中…</b></div>
 </main>
 <div id="showWrap"><div id="showBox"></div><div id="showCap"></div></div>
-<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1209e</span></footer>
+<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1212a</span></footer>
 
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
-import { connect, IS_DEMO } from './common.js?v=1209e';
-import { createStage, showImage, glitchTo } from './showfx.js?v=1209e';
-import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1209e';
+import { connect, IS_DEMO } from './common.js?v=1212a';
+import { createStage, showImage, glitchTo } from './showfx.js?v=1212a';
+import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1212a';
 
 /* ---------- 音效（手機）：第一次點畫面就解鎖 ---------- */
 let AC=null, sndOn=false, flatOsc=null;
@@ -153,7 +200,7 @@ function flat(on){
 }
 
 /* ---------- 病人 Monitor（手機） ---------- */
-const sev=makeSev(); let vitK=null, monOn=false;
+const sev=makeSev(); let vitK=null, monOn=false, quiet=false;
 const mon=document.getElementById('mon'), flash=document.getElementById('alarmFlash');
 const cE=document.getElementById('mEcg'), cP=document.getElementById('mPl');
 const MS={ph:0,pp:0,x:0,pe:null,pq:null,lastAl:0,lastNum:0};
@@ -163,6 +210,7 @@ function setMon(st){
   const v=st.vit && st.status!=='show' ? st.vit : null;
   document.body.classList.toggle('has-vit',!!v);
   if(!v){ if(monOn){ monOn=false; mon.classList.remove('on','alarm','crit'); flash.className=''; flat(false); } vitK=null; return; }
+  quiet=!!v.q;
   if(v.k!==vitK){ vitK=v.k; sev.set(v); }
   if(!monOn){ monOn=true; mon.classList.add('on'); requestAnimationFrame(()=>{ sizeMon(); }); }
 }
@@ -182,13 +230,14 @@ function monLoop(now){
       document.getElementById('mSpb').classList.toggle('bad',x.spo2==null||x.spo2<92);
       document.getElementById('mBPb').classList.toggle('bad',as||x.sbp==null||x.sbp<90);
       document.getElementById('mRRb').classList.toggle('bad',x.rr>24||x.rr<8);
-      document.getElementById('mAl').textContent= as?'🚨 ASYSTOLE': x.rhythm==='vf'?'🚨 V-FIB': x.level>=2?'🚨 危急': x.level>=1?'⚠️ 警報':'';
-      mon.classList.toggle('alarm',x.level>=1&&x.level<3); mon.classList.toggle('crit',x.level>=3);
-      flash.className = x.level>=3?'on crit': x.level>=1?'on':'';
+      document.getElementById('mAl').textContent= quiet?(as?'ASYSTOLE':x.rhythm==='vf'?'V-FIB':''): as?'🚨 ASYSTOLE': x.rhythm==='vf'?'🚨 V-FIB': x.level>=2?'🚨 危急': x.level>=1?'⚠️ 警報':'';
+      mon.classList.toggle('alarm',!quiet&&x.level>=1&&x.level<3); mon.classList.toggle('crit',!quiet&&x.level>=3);
+      flash.className = quiet?'': x.level>=3?'on crit': x.level>=1?'on':'';
     }
     // 警報聲
     const ts=now/1000;
-    if(x.rhythm==='asys'){ flat(true); }
+    if(quiet){ flat(false); }
+    else if(x.rhythm==='asys'){ flat(true); }
     else { flat(false);
       if(x.level>=3 && ts-MS.lastAl>1.1){ MS.lastAl=ts; siren(); [0,.14,.28].forEach(w=>tone(1175,.11,.14,'square',w)); if(navigator.vibrate) navigator.vibrate([400,100,400]); }
       else if(x.level>=2 && ts-MS.lastAl>1.7){ MS.lastAl=ts; [0,.17,.34,.7,.87].forEach(w=>tone(988,.13,.14,'square',w)); if(navigator.vibrate) navigator.vibrate([250,80,250,80,250]); }
@@ -198,7 +247,7 @@ function monLoop(now){
     const gE=cE.getContext('2d'), gP=cP.getContext('2d'), W=cE.width, HE=cE.height, HP=cP.height, sub=3;
     for(let i=0;i<sub;i++){
       const d=dt/sub, prevPh=MS.ph, hr=x.hr||0; MS.et=(MS.et||0)+d; MS.ph=(MS.ph+d*hr/60)%1; MS.pp=(MS.pp+d*hr/60)%1;
-      if(x.rhythm==='sinus' && prevPh<.22 && MS.ph>=.22) tone(300+(x.spo2||60)*5,.07,.07,'sine');
+      if(!quiet && x.rhythm==='sinus' && prevPh<.22 && MS.ph>=.22) tone(300+(x.spo2||60)*5,.07,.07,'sine');
       const e=ecgVal(MS.ph,x.rhythm,MS.et,s)+(x.rhythm==='asys'?(Math.random()-.5)*.03:0);
       const ye=HE*.78-e*HE*.62, pa=(x.rhythm==='asys'||x.rhythm==='vf')?0:Math.max(.15,1-s*.8), yp=HP*.9-plethVal(MS.pp)*HP*.75*pa;
       const nx=MS.x+95*dp*d;
@@ -212,7 +261,66 @@ function monLoop(now){
   requestAnimationFrame(monLoop);
 }
 requestAnimationFrame(monLoop);
-let viewKey='';
+let viewKey='', localEnd={round:null,at:0};
+/* ---------- 遊戲畫面（觀看版）---------- */
+const gv=document.getElementById('gv');
+function sendView(){ try{ gv.contentWindow.__viewState && gv.contentWindow.__viewState(state); }catch(e){} }
+gv.addEventListener('load',()=>{ setTimeout(()=>{ sendView(); const i=+(localStorage.getItem('ane_r1')||0); try{ gv.contentWindow.__roamPick && gv.contentWindow.__roamPick(i); }catch(e){} },300); });
+const R1C=['#2bb3c9','#3b4fd8','#7a4fd8','#e05a8a'];
+const r1List=()=>{ try{ return gv.contentWindow.__R1S||[]; }catch(e){ return []; } };
+window.__r1Card=i=>{
+  const p=r1List()[i]; if(!p) return;
+  document.getElementById('rcAv').style.background=R1C[i]; document.getElementById('rcN').textContent='🎓 '+p.name;
+  document.getElementById('rcT').textContent=p.intro; document.getElementById('r1Card').classList.add('on');
+  if(navigator.vibrate) navigator.vibrate(20);
+};
+document.getElementById('rcGo').onclick=()=>document.getElementById('r1Card').classList.remove('on');
+let toastT=0;
+window.__reject=()=>{
+  const t=document.getElementById('toast'); t.textContent='🚫 你不是真的R1！'; t.classList.add('on');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),1600);
+  if(navigator.vibrate) navigator.vibrate([120,60,120]);
+};
+function roamUI(){
+  const sel=+(localStorage.getItem('ane_r1')||0), L=r1List();
+  main.innerHTML=`<div class="roam"><div class="tip">在醫院門口走走看！選一位 R1 來扮演<br>走到 R1 立牌旁邊可以看自我介紹</div>
+    <div class="pick" id="pick">${[0,1,2,3].map(i=>`<button data-i="${i}" class="${i===sel?'on':''}"><i style="background:${R1C[i]}"></i>${esc((L[i]&&L[i].name)||('R1-'+(i+1)))}</button>`).join('')}</div>
+    <div class="rpad" id="rpad"><button class="sp"></button><button data-d="up">⬆</button><button class="sp"></button>
+      <button data-d="left">⬅</button><button class="sp"></button><button data-d="right">➡</button>
+      <button class="sp"></button><button data-d="down">⬇</button><button class="sp"></button></div></div>`;
+  document.getElementById('pick').addEventListener('click',e=>{ const b=e.target.closest('button[data-i]'); if(!b) return; const i=+b.dataset.i;
+    try{ localStorage.setItem('ane_r1',i); }catch(_){}; document.querySelectorAll('#pick button').forEach(x=>x.classList.toggle('on',x===b));
+    try{ gv.contentWindow.__roamPick(i); }catch(_){} });
+  const key=(d,down)=>{ try{ gv.contentWindow.__roamKey(d,down); }catch(_){} };
+  document.querySelectorAll('#rpad button[data-d]').forEach(b=>{
+    const d=b.dataset.d;
+    b.addEventListener('pointerdown',e=>{ e.preventDefault(); b.classList.add('hit'); key(d,true); });
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{ b.classList.remove('hit'); key(d,false); }));
+  });
+}
+/* ---------- 插管遊戲：狂點 ---------- */
+let tapC={u:0,d:0,l:0,r:0,f:0}, tapRound=null, tapDirty=false, tapTimer=null, tapBusy=false;
+const tapSum=()=>tapC.u+tapC.d+tapC.l+tapC.r+tapC.f;
+function startTaps(round){
+  if(tapRound!==round){ tapRound=round; try{ tapC=JSON.parse(localStorage.getItem('ane_taps_'+round))||{u:0,d:0,l:0,r:0,f:0}; }catch(e){ tapC={u:0,d:0,l:0,r:0,f:0}; } }
+  if(!tapTimer) tapTimer=setInterval(flushTaps,1500);   // 每 1.5 秒送一次累計數字
+}
+async function flushTaps(){
+  if(state.status!=='steer'||state.round!==tapRound){ if(state.status!=='steer'){ clearInterval(tapTimer); tapTimer=null; } return; }
+  if(!tapDirty||tapBusy) return;
+  tapDirty=false; tapBusy=true;
+  try{ await api.tap(tapRound,{...tapC}); }catch(e){ console.error(e); tapDirty=true; }
+  tapBusy=false;
+}
+function onTap(e){
+  const b=e.target.closest('button[data-k]'); if(!b) return;
+  e.preventDefault();
+  tapC[b.dataset.k]++; tapDirty=true;
+  try{ localStorage.setItem('ane_taps_'+tapRound,JSON.stringify(tapC)); }catch(_){}
+  b.classList.add('hit'); setTimeout(()=>b.classList.remove('hit'),90);
+  if(navigator.vibrate) navigator.vibrate(8);
+  const c=document.getElementById('stCnt'); if(c) c.textContent=`你已經點了 ${tapSum()} 下`;
+}
 let stage=null, shownImg=null, showQ=Promise.resolve();
 function handleShow(st){
   const w=document.getElementById('showWrap');
@@ -238,7 +346,9 @@ function render(){
   setMon(state);
   const st=state;
   document.body.classList.toggle('st-alarm',st.status==='alarm');
-  const key=[st.status,st.round,st.result,st.tie,(st.options||[]).join('|')].join('#');
+  if(st.status==='steer'){ const lvEl=document.getElementById('stLv'); if(lvEl) lvEl.textContent=`🔦 第 ${st.level||1} / ${st.levels||4} 關：${st.lname||''}`; }
+  const roaming=!!(st.view && st.view.roam) && !['open','closed','steer','steer_done','alarm','rewind','tbc','show'].includes(st.status);
+  const key=[st.status,st.round,st.result,st.tie,(st.options||[]).join('|'),roaming].join('#');
   if(key===viewKey) return;          // 只有生命徵象更新：不要重畫投票按鈕
   viewKey=key;
   clearInterval(tick);
@@ -253,8 +363,14 @@ function render(){
       <div class="note" id="note">${mine?`✅ 已投 ${MK(mine-1)}，時間內可以改投`:'點一個選項就完成投票'}</div>`;
     document.getElementById('opts').addEventListener('click', onPick);
     const total = Math.max(1,(st.seconds||30));
+    // 倒數用「收到題目的那一刻」來算，手機時間不準也沒關係
+    if(localEnd.round!==st.round){
+      let rem=(st.endsAt||0)-Date.now();
+      if(!(rem>0 && rem<=total*1000+3000)) rem=total*1000;
+      localEnd={round:st.round,at:performance.now()+rem};
+    }
     const upd=()=>{
-      const left=Math.max(0,(st.endsAt||0)-Date.now())/1000;
+      const left=Math.max(0,localEnd.at-performance.now())/1000;
       const s=document.getElementById('ts'), b=document.getElementById('tb');
       if(s) s.textContent=Math.ceil(left)+'s';
       if(b) b.style.width=Math.min(100,left/total*100)+'%';
@@ -266,12 +382,31 @@ function render(){
       <div class="lbl">投票結果</div>
       <div class="win o${w||1}">${w?`${MK(w-1)} ${esc(st.options[w-1])}`:'—'}</div>
       ${st.tie?'<div class="mine">🎲 平手！抽籤決定</div>':''}
-      ${st.answer ? `<div class="mine">✔ 正解：${MK(st.answer-1)} ${esc(st.options[st.answer-1])}</div>` : ''}
-      <div class="mine">${!mine ? '這題你沒有投票' : st.answer ? (mine===st.answer?'🎉 你答對了！':'你選的是 '+MK(mine-1)) : (mine===w?'🎉 你跟大家選的一樣！':'你投的是 '+MK(mine-1))}</div>
+      ${st.wrong ? `<div class="mine" style="color:#ff6b78;font-size:22px;font-weight:900">❌ 不對！這個選項淘汰<br>準備重新投票……</div>` : ''}
+      ${st.wrong ? '' : st.answer ? `<div class="mine">✔ 正解：${MK(st.answer-1)} ${esc(st.options[st.answer-1])}</div>` : ''}
+      <div class="mine">${st.wrong ? '' : !mine ? '這題你沒有投票' : st.answer ? (mine===st.answer?'🎉 你答對了！':'你選的是 '+MK(mine-1)) : (mine===w?'🎉 你跟大家選的一樣！':'你投的是 '+MK(mine-1))}</div>
       ${Array.isArray(st.explain) ? `<div class="exl">${st.explain.map((g,i)=>`<div class="${st.answer===i+1?'ok':''}"><b>${MK(i)}</b> ${esc(st.options[i])}<br><span>→ ${esc(g)}</span></div>`).join('')}</div>` : ''}
       <div class="lbl" style="margin-top:14px">看大螢幕，等下一題…</div></div>`;
+  } else if(st.status==='steer'){
+    startTaps(st.round);
+    main.innerHTML = `<div class="steer"><div class="lv" id="stLv">🔦 第 ${st.level||1} / ${st.levels||4} 關：${esc(st.lname||'')}</div>
+      <div class="tip">一起狂點！哪個方向點最多，鏡頭就往哪邊轉<br>對準黑色的洞，再狂點「推進」</div>
+      <div class="pad" id="pad">
+        <button class="sp"></button><button data-k="u">⬆</button><button class="sp"></button>
+        <button data-k="l">⬅</button><button data-k="f" class="pf">推進<br>⏫</button><button data-k="r">➡</button>
+        <button class="sp"></button><button data-k="d">⬇</button><button class="sp"></button>
+      </div><div class="cnt" id="stCnt">你已經點了 ${tapSum()} 下</div></div>`;
+    document.getElementById('pad').addEventListener('pointerdown', onTap);
+  } else if(st.status==='steer_done'){
+    main.innerHTML = `<div class="okbig"><div class="ic">🎉</div><b>插管成功！</b><div style="color:#cfd8e1">謝謝大家一起幫忙 🙌<br>（你點了 ${tapSum()} 下）</div></div>`;
+  } else if(st.status==='tbc'){
+    main.innerHTML = `<div class="tbcp"><div class="l a">這裡是R1的修練場，</div><div class="l b">成為獨當一面的麻醉科醫師前都必須通過考驗</div><div class="tbc">To Be Continued <span>⟵</span></div></div>`;
+  } else if(st.status==='rewind'){
+    main.innerHTML = `<div class="alarmbig"><div class="ic" style="animation:none;font-family:monospace;font-size:44px;color:#fff;text-shadow:3px 0 #ff2d55,-3px 0 #2de2ff">◀◀ REWIND</div><div style="color:#cfd8e1">時間倒轉中……</div></div>`;
   } else if(st.status==='alarm'){
     main.innerHTML = `<div class="alarmbig"><div class="ic">🚨</div><b>病人狀況不穩！</b><div style="color:#cfd8e1">Vital signs 劇烈變化……看大螢幕</div></div>`;
+  } else if(roaming){
+    roamUI();
   } else {
     main.innerHTML = `<div class="wait"><div class="big">🎮</div><b>等待下一題…</b><div>請保持這個頁面開著<br>題目出來時會自動跳出來</div></div>`;
   }
@@ -280,7 +415,7 @@ function render(){
 async function onPick(e){
   const b=e.target.closest('.opt'); if(!b) return;
   const c=+b.dataset.c, st=state;
-  if(st.status!=='open' || Date.now()>(st.endsAt||0)+1500) return;
+  if(st.status!=='open') return;          // 只看大螢幕是否還開著，不用手機時鐘判斷（避免手機和電腦時間不同步就按不了）
   const prev=myVote[st.round];
   myVote[st.round]=c; saveMine();
   document.getElementById('opts').classList.add('voted');
@@ -298,7 +433,7 @@ async function onPick(e){
   try{
     api = await connect();
     conn.textContent = IS_DEMO ? '🧪 Demo 模式（只限同一台電腦）' : '🟢 已連線';
-    api.onState(st=>{ state=st||{status:'idle'}; conn.textContent = IS_DEMO ? '🧪 Demo 模式（只限同一台電腦）' : '🟢 已連線'; render(); }, ()=>{ conn.textContent='⚠️ 連線中斷，自動重新連線中…'; }, {resilient:true});
+    api.onState(st=>{ state=st||{status:'idle'}; conn.textContent = IS_DEMO ? '🧪 Demo 模式（只限同一台電腦）' : '🟢 已連線'; sendView(); render(); }, ()=>{ conn.textContent='⚠️ 連線中斷，自動重新連線中…'; }, {resilient:true});
   }catch(e){
     console.error(e); conn.textContent='⚠️ 連不上投票系統，請重新整理頁面';
   }

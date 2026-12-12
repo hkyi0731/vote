@@ -219,6 +219,20 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 #actBar .gbtn{padding:6px 16px;font-size:clamp(13px,1.4vw,17px)}
 #title{position:fixed;inset:40px 0 0 0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:20px;
   background:radial-gradient(circle at 50% 35%,#1f5a40 0%,#0a1a14 55%,#04080a 85%)}
+#title .r1logo{position:relative;animation:r1float 4s ease-in-out infinite}
+#title .r1t{font-size:clamp(60px,12vw,190px);font-weight:900;letter-spacing:.12em;color:#f6dc8a;line-height:1.05;
+  text-shadow:0 0 30px rgba(62,240,138,.55),0 6px 0 #5a4520,0 10px 30px rgba(0,0,0,.6)}
+#title .r1sub{font-size:clamp(16px,2.2vw,34px);color:#9fe8c0;font-weight:700;letter-spacing:.3em}
+#title .r1en{font-size:clamp(14px,1.8vw,26px);color:#c9a55a;letter-spacing:.5em;margin-top:6px}
+#title .r1hint{color:#cfe8da}
+@keyframes r1float{50%{transform:translateY(-10px)}}
+#title::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(2px 2px at 12% 30%,#d8ffb0,transparent),radial-gradient(2px 2px at 82% 22%,#d8ffb0,transparent),radial-gradient(3px 3px at 65% 70%,#fff2a8,transparent),
+  radial-gradient(2px 2px at 30% 80%,#d8ffb0,transparent),radial-gradient(3px 3px at 45% 15%,#fff2a8,transparent),radial-gradient(2px 2px at 90% 60%,#d8ffb0,transparent);
+  animation:r1fly 6s ease-in-out infinite alternate}
+@keyframes r1fly{from{opacity:.4;transform:translateY(0)}to{opacity:1;transform:translateY(-14px)}}
+body.view #title.standby{display:flex!important;inset:0;padding:6px;gap:4px}
+body.view #title.standby .row,body.view #title.standby #lockMsg,body.view #title.standby p{display:none}
 #title h2{font-size:clamp(32px,6vw,80px);font-weight:900;color:var(--gold2);letter-spacing:4px;text-shadow:0 4px 0 #5a4520}
 #title p{color:#b9c4dd;font-size:clamp(14px,1.8vw,22px);line-height:1.8;max-width:900px}
 </style>
@@ -268,10 +282,10 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 
 <!-- title -->
 <div id="title">
-  <h2 style="font-size:clamp(28px,5vw,68px)">🌲 中國醫藥大學附設醫院</h2>
-  <p>森林深處，有一間會發光的醫院。<br>今晚輪到你值班——遇到 <b style="color:#ff4d5e">❗</b> 的人就停下來看戲，<br>遇到難題，<b style="color:#3ef08a">全場用手機投票</b>決定怎麼辦。</p>
+  <div class="r1logo"><div class="r1sub">中國醫藥大學附設醫院・麻醉科</div><div class="r1t">R1 修煉場</div><div class="r1en">— TRAINING GROUND —</div></div>
+  <p class="r1hint">📱 掃 QR code 加入，等一下用手機一起闖關</p>
   <div class="row" style="justify-content:center">
-    <button class="gbtn" id="startBtn">▶ 開始值班</button>
+    <button class="gbtn" id="startBtn">▶ 進入醫院</button>
     <button class="gbtn ghost" id="qrBtn2">📱 先讓大家掃 QR code</button>
   </div>
   <p id="lockMsg" style="display:none;font-size:clamp(14px,1.6vw,20px);color:#ffd9b0;background:rgba(255,159,67,.12);border:1px solid #ff9f43;border-radius:10px;padding:10px 16px">🔒 這個畫面是主持人專用，要用主持人的 Gmail 登入後才能開始。<br>觀眾請用手機掃 QR code 投票就好。</p>
@@ -335,18 +349,23 @@ body.rewinding #wrap{filter:saturate(1.6) contrast(1.15) hue-rotate(-12deg) drop
 // ?view=1：觀眾手機上的「觀看版」，畫面由大螢幕同步過來，不自己連線
 const VIEW=new URLSearchParams(location.search).has('view');
 if(VIEW) document.body.classList.add('view');
+if(VIEW) document.getElementById('title').classList.add('standby');
 let api=null, backendMode='offline';
 if(!VIEW){ try{
-  const m = await import('./common.js?v=1211n');
+  const m = await import('./common.js?v=1212a');
   api = await m.connect();
   backendMode = api.mode;
 }catch(e){ console.warn('投票系統未連線，改用主持人手動選',e); api=null; } }
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function gateOK(){ return !api || api.mode!=='firebase' || api.isHost(); }
+let STANDBY_SENT=false;
 function updateGate(){
   const b=$('startBtn'); if(!b) return;
-  if(gateOK()){ b.textContent='▶ 開始值班'; $('lockMsg').style.display='none'; }
+  if(gateOK()){ b.textContent='▶ 進入醫院'; $('lockMsg').style.display='none';
+    // 開場待機：手機也顯示「R1 修煉場」
+    let onTitle=true; try{ onTitle=(mode==='title'); }catch(e){}
+    if(onTitle && api && api.isHost() && !STANDBY_SENT){ STANDBY_SENT=true; api.setState({status:'idle',vit:null,view:{standby:true}}).catch(()=>{}); } }
   else { b.textContent='🔒 主持人登入後開始'; $('lockMsg').style.display=''; }
 }
 function updateNet(){
@@ -370,7 +389,7 @@ $('sndBtn').onclick=()=>{ sound=!sound; $('sndBtn').textContent=sound?'🔊':'�
 $('fsBtn').onclick=()=>{ try{ document.fullscreenElement? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){} };
 
 /* =================== QR =================== */
-const voteUrl = new URL('index.html?v=1211n', location.href).href;
+const voteUrl = new URL('index.html?v=1212a', location.href).href;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent=voteUrl; } }
 function showQR(){ makeQR($('qrBig'),600); $('qrUrl').textContent=voteUrl; $('qrOv').classList.add('on'); }
 $('qrBtn').onclick=showQR; $('qrBtn2').onclick=showQR;
@@ -552,8 +571,8 @@ const LOOKS={
   attending:{coat:'#f4f6f8',inner:'#334',pants:'#333',hair:'#777',glasses:true},
   r1_0:{coat:'#f4f6f8',inner:'#2bb3c9',pants:'#1f6f8b',shoes:'#e8e8e8',hair:'#1f1610',cap:'#3ef08a'},
   r1_1:{coat:'#f4f6f8',inner:'#3b4fd8',pants:'#2a3570',shoes:'#e8e8e8',hair:'#5a3a22',glasses:true,cap:'#ffb347'},
-  r1_2:{coat:'#f4f6f8',inner:'#e05a8a',pants:'#5a2a48',shoes:'#e8e8e8',hair:'#2a1d14',hairStyle:'long',cap:'#ff9ec0'},
-  r1_3:{coat:'#f4f6f8',inner:'#e0a03a',pants:'#5a4020',shoes:'#e8e8e8',hair:'#3a2a1a',cap:'#7af5ff'},
+  r1_2:{coat:'#f4f6f8',inner:'#7a4fd8',pants:'#3c2a6a',shoes:'#2a2a2a',hair:'#141010',hairStyle:'curly',skin:'#d9a47a',scale:1.06},   // 凱裕：捲髮、膚色較深、比較高、沒戴帽
+  r1_3:{coat:'#f4f6f8',inner:'#e05a8a',pants:'#5a2a48',shoes:'#ffffff',hair:'#3a2216',hairStyle:'long',scale:.94},                       // 奕瑜：長髮、粉紅色、比較嬌小
   surgeon:{top:'#3f8f6a',inner:'#3f8f6a',pants:'#3f8f6a',shoes:'#e8e8e8',hair:'#2a1d14',cap:'#2f7a5a',mask:true},
   scrub:{top:'#2f6f9f',inner:'#2f6f9f',pants:'#2f6f9f',shoes:'#e8e8e8',hair:'#2a1d14',hairStyle:'bun',cap:'#ff9ec0',mask:true},
 };
@@ -565,8 +584,8 @@ function setHero(g){ GEN=g; if(!HERO[1].look) HERO[1].look=LOOKS.me; LOOKS.me=HE
 const R1S=[
   {name:'立勛', intro:'（自我介紹之後補上）'},
   {name:'培文', intro:'（自我介紹之後補上）'},
-  {name:'R1-3', intro:'（自我介紹之後補上）'},
-  {name:'R1-4', intro:'（自我介紹之後補上）'},
+  {name:'凱裕', intro:'（自我介紹之後補上）'},
+  {name:'奕瑜', intro:'（自我介紹之後補上）'},
 ];
 window.__R1S=R1S;
 const NAMES={me:'立勛',aunt:'病人家屬（阿姨）',kid:'家屬的小孩',oldman:'等候的阿伯',nurse:'護理師',elf:'精靈掛號員',surgeon:'外科醫師',scrub:'刷手護理師',patient:'病人',junior:'學弟',attending:'主治（LINE）',phone:'📞 電話'};
@@ -1296,20 +1315,24 @@ async function waitingAct(){
 }
 async function enterWaiting(){ /* 已由開門動畫直接帶進等候室 */ }
 async function scene1(){ /* 第一場改由開門動畫觸發 */ }
-async function votePart(){
-  // 正解是 D；選錯的選項會被淘汰，剩下的選項重新投票（10 秒），直到選到 D
-  let marks=['A','B','C','D'];
-  let options=['用厲害的口才說服家屬付錢','叫家屬閉嘴簽下去就對了','威脅他不簽就換你抬著進去','跳抖胸舞轉移家屬注意力，趁機把病人推走'];
-  let seconds=30;
+// 投票秒數：第一輪 15 秒；選錯淘汰後重新投票 8 秒
+const VOTE_SEC=15, REVOTE_SEC=8;
+async function quizUntil(title,options,correct){
+  let marks=['A','B','C','D'].slice(0,options.length), opts=[...options], seconds=VOTE_SEC;
   while(true){
-    const answer=marks.indexOf('D')+1;
-    const win=await vote({title:'當病人家屬對自費項目出現疑慮時，要怎麼幫忙處理？',kind:'quiz',marks:[...marks],options:[...options],answer,seconds,retryWrong:true});
-    if(win===answer || options.length<=1) break;
+    const answer=marks.indexOf(correct)+1;
+    const win=await vote({title,kind:'quiz',marks:[...marks],options:[...opts],answer,seconds,retryWrong:true});
+    if(win===answer || opts.length<=1) break;
     const out=marks[win-1];
-    marks.splice(win-1,1); options.splice(win-1,1); seconds=10;
-    showBanner(`❌ ${out} 淘汰！剩下的重新投票（10 秒）`);
+    marks.splice(win-1,1); opts.splice(win-1,1); seconds=REVOTE_SEC;
+    showBanner(`❌ ${out} 淘汰！剩下的重新投票（${REVOTE_SEC} 秒）`);
     await wait(1800);
   }
+}
+async function votePart(){
+  // 第一題：正解 D
+  await quizUntil('當病人家屬對自費項目出現疑慮時，要怎麼幫忙處理？',
+    ['用厲害的口才說服家屬付錢','叫家屬閉嘴簽下去就對了','威脅他不簽就換你抬著進去','跳抖胸舞轉移家屬注意力，趁機把病人推走'],'D');
   return afterVote();
 }
 /* ---------- 第二場：恢復室 → 推床 → 魔幻森林房 ---------- */
@@ -1347,23 +1370,13 @@ async function transferPatient(){
   spark(to.x,to.y-8,18,['#ffe58f','#7af5ff','#ff8fd1']);
   await wait(700);
   await bigBang('surgeon','▶ 下一幕');     // 開燈演戲
-  await photoScene('photoA.jpg','photoB.jpg','','▶ 開始插管');   // 麻醉前評估 → 突然變成困難插管
-  await intubateGame();                       // 大家一起用 fiberscope 插管（取代原本的第二題）
-  /* 原本的第二題（留著備用）：
-  await vote({title:'遇到困難病人插管，第一個反應會找誰？',kind:'quiz',marks:['A','B','C','D'],
-    options:['找上線求救','找姓氏為 P 的醫生','找最資深且最嚴格的主治','找部內最 classical 的主治'],seconds:30});
-  */
-  await actButton('▶ 開始投票');            // 演完 → 第三題
-  const PONV_EX=[
-    {gen:'Propofol',role:'靜脈麻醉藥（誘導用）'},
-    {gen:'Rocuronium',role:'肌肉鬆弛劑'},
-    {gen:'Paracetamol',role:'止痛／退燒藥'},
-    {gen:'Granisetron',brand:'商品名 Vomstop',role:'止吐藥 → 可以預防 PONV'}];
-  const PONV_OPTS=['"卡比"飛可復','"卡比"羅庫諾林','"卡比"緩熱痛','伯斯妥'];
-  const win=await vote({title:'可以避免術後噁心嘔吐（PONV）的藥物，下面哪個是可以預防的藥物？',kind:'quiz',marks:['A','B','C','D'],
-    options:PONV_OPTS,answer:4,seconds:30,explain:PONV_EX});
-  await showExplain(PONV_OPTS,PONV_EX,4,win);
-  await showWarn('現在很多<em>商品名</em>跟以前不一樣了，<br>不能再依照商品名的習慣去給藥，<br>要記得<em>學名</em>哦！');
+  await photoScene('photoA.jpg','photoB.jpg','','▶ 開始投票');   // 麻醉前評估 → 突然變成困難插管
+  // 第二題：正解 C
+  await quizUntil('遇到肥胖病人 induction，外科一直催怎麼辦？',
+    ['找上線求救','退刀，叫病人先減肥','想辦法解決製造問題的人','不管三七二十一，先打藥再說'],'C');
+  await actButton('▶ 開始插管');             // 演完 → 第三題：大家一起插管
+  await intubateGame();
+  await actButton('▶ 手術完成');             // 演完 → 推回恢復室
   return backToPacu();
 }
 /* ---------- 第三場：推回恢復室 → 警報 → 第四題 ---------- */
@@ -1402,10 +1415,10 @@ async function parkBed(){
   let lastPush=0, lastRate=-1;
   await vote({title:'病人在恢復室 Vital signs 有變化，怎麼辦？',kind:'quiz',marks:['A','B','C','D'],
     options:['O2, IV, 給 Levophed','Fluid Challenging','拿超音波掃 POCUS（Point-of-Care Ultrasound）','跟培文說我們盡力了'],
-    answer:4,seconds:30,
+    answer:4,seconds:VOTE_SEC,
     tick:(counts,el)=>{                         // 拖越久越糟；越多人選 D 崩得越快
       const tot=counts.reduce((a,b)=>a+b,0), dShare=tot?counts[3]/tot:0;
-      const rate=.004+.00035*el+dShare*.035, now=performance.now();
+      const rate=.006+.0007*el+dShare*.06, now=performance.now();
       if(now-lastPush>2000 && Math.abs(rate-lastRate)>.0015){ lastPush=now; lastRate=rate; sevSet(rate); }
     },
     onReveal:(win)=>{ SEV.q=true; sevSet(win===4?.3:.06); }});   // 公布答案：警報聲、紅光停掉
@@ -1438,7 +1451,7 @@ async function nextGen(){
 }
 
 /* ---------- 惡化程度（大螢幕控制，同步到手機） ---------- */
-let MON=null; import('./monitor.js?v=1211n').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
+let MON=null; import('./monitor.js?v=1212a').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
 const SEV={base:0,rate:0,at:performance.now(),k:0,q:false};   // q = 靜音（不再警報）
 function sevNow(){ return Math.min(1.05,Math.max(0,SEV.base+SEV.rate*(performance.now()-SEV.at)/1000)); }
 async function sevSet(rate,s=null,push=true){
@@ -1466,7 +1479,7 @@ function sevShow(){
 let SCOPE=null, SCOPEMOD=null;
 async function intubateGame(){
   held=null;
-  if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1211n');
+  if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212a');
   if(!SCOPE) SCOPE=SCOPEMOD.createScope({api,isHost:()=>!!(api&&api.isHost()),beep,chime,pub:sc=>{ if(api&&api.isHost()) api.setState({scope:sc}).catch(()=>{}); },
     getActx:()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} return actx; },soundOn:()=>sound});
   if(!(api && api.isHost())) showHint('⚠️ 主持人沒登入：手機不會同步，只能用鍵盤方向鍵＋空白鍵操作',5000);
@@ -1730,10 +1743,10 @@ function bigBang(who='aunt',label='▶ 開始投票',noButton=false){
 }
 
 /* =================== 照片展示（A → 故障 → B） =================== */
-let FX=null; import('./showfx.js?v=1211n').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
+let FX=null; import('./showfx.js?v=1212a').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
 let photoStage=null;
 // 照片加版本號，避免手機／瀏覽器一直顯示舊照片（換照片後把 PHOTO_V 改掉即可）
-const PHOTO_V='1211n';
+const PHOTO_V='1212a';
 const bustImg=s=>(!s||/[?]|^(data:|blob:)/.test(s))? s : s+'?v='+PHOTO_V;
 async function photoScene(a,b,caption='',endLabel='▶ 繼續'){
   if(!FX) return;
@@ -1981,14 +1994,17 @@ $('startBtn').onclick=async()=>{
 /* =================== 手機觀看版 =================== */
 let VQ=Promise.resolve(), VSEEN=false, VLASTEV=null, VCUR=null; let VLAST_ST=null;
 const ROAM={on:false,hero:+(localStorage.getItem('ane_r1')||0)};
-window.__viewState=(st)=>{ if(!VIEW) return; VLAST_ST=st; viewScope(st); const v=st&&st.view; if(!v||!v.map) return;
+window.__viewState=(st)=>{ if(!VIEW) return; VLAST_ST=st; viewScope(st); const v=st&&st.view;
+  const sb=!v || !!v.standby; $('title').classList.toggle('standby',sb);
+  if(sb){ VSEEN=false; VCUR=null; return; }
+  if(!v.map) return;
   if(VCUR && JSON.stringify(v)===JSON.stringify(VCUR)) return;     // 沒變就不用處理
   VCUR=v; VQ=VQ.then(()=>applyView(v)).catch(e=>console.error(e)); };
 let VSCOPE=null;
 async function viewScope(st){
   const s2=st&&st.status;
   if(s2==='steer' || s2==='steer_done'){
-    if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1211n');
+    if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212a');
     if(!VSCOPE) VSCOPE=SCOPEMOD.createScope({api:null,isHost:()=>false,beep,chime,getActx:()=>null,soundOn:()=>false});
     if($('doorFx').classList.contains('on') && !VSCOPE.viewing) return;   // 進場動畫還在播
     VSCOPE.viewShow(); if(st.scope) VSCOPE.viewSet(st.scope,st);
@@ -2032,7 +2048,7 @@ async function viewEvent(ev){
   switch(ev.n){
     case 'door': await doorCinematic(); break;
     case 'ordoor': await orDoorCinematic(); break;
-    case 'scope': { if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1211n'); await SCOPEMOD.scopeIntro($('doorFx'),beep); $('doorFx').classList.remove('on'); $('doorFx').style.opacity='0'; if(VLAST_ST) viewScope(VLAST_ST); break; }
+    case 'scope': { if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212a'); await SCOPEMOD.scopeIntro($('doorFx'),beep); $('doorFx').classList.remove('on'); $('doorFx').style.opacity='0'; if(VLAST_ST) viewScope(VLAST_ST); break; }
     case 'bang': { bubble(ev.a||'aunt','!',99999); const b=$('bang'); b.classList.add('on'); setTimeout(()=>b.classList.add('small'),1800); break; }
     case 'bangoff': $('bang').classList.remove('on','small'); bubbles=bubbles.filter(x=>x.kind!=='!'); break;
     case 'xfer': { const a=ev.a; if(!a) break; if(a.toTable) CART.patient=false; else OR_PATIENT=false;

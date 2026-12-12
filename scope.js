@@ -2,11 +2,12 @@
 // 觀眾手機狂點 ⬆⬇⬅➡ 和「推進」累積能量 → 哪個方向能量多，鏡頭就往哪邊轉
 // 對準黑色的洞再一起推進，4 關都過就插管成功
 
+// 經鼻 fiberscope：鼻子 → 咽部 → 喉部 → 聲帶
 const LEVELS = [
-  { name: '舌根', tip: '找到舌根後面的通道' },
-  { name: '會厭', tip: '從會厭下面鑽過去' },
-  { name: '聲帶', tip: '對準聲門的三角形開口' },
-  { name: '氣管', tip: '看到氣管環，推進到隆突上方' },
+  { name: '鼻子', tip: '沿著鼻中膈和下鼻甲之間的縫往裡走' },
+  { name: '咽部', tip: '軟顎後面往下轉，找到下咽的通道' },
+  { name: '喉部', tip: '看到會厭了！從會厭下面鑽過去' },
+  { name: '聲帶', tip: '對準聲門的三角形開口，推過聲帶！' },
 ];
 const KEYS = ['u', 'd', 'l', 'r', 'f'];
 
@@ -181,18 +182,24 @@ export function createScope(env) {
       gr.addColorStop(0, '#050102'); gr.addColorStop(.7, '#1d0306'); gr.addColorStop(1, 'rgba(60,8,12,0)');
       g.fillStyle = gr; g.beginPath(); g.ellipse(x * k, y * k, rx * k, ry * k, 0, 0, 6.283); g.fill();
     };
-    if (i === 0) {          // 舌根：下面是隆起的舌頭，上面是懸壅垂，中間是通道
-      hole(.32, .26);
-      E2(0, .78, .95, .55, '#e88c80'); E2(0, .62, .7, .25, '#f0a093');
-      E2(0, -.5, .07, .16, '#f1a091'); E2(0, -.37, .06, .06, '#f6b3a5');
-      E2(-.62, -.15, .22, .5, 'rgba(160,40,50,.45)', .3); E2(.62, -.15, .22, .5, 'rgba(160,40,50,.45)', -.3);
-    } else if (i === 1) {   // 會厭：上方一片弧形的會厭，下面是黑洞
+    if (i === 0) {          // 鼻子：左邊是平平的鼻中膈，右邊是一顆顆鼻甲，中間一條縫
+      hole(.14, .34);
+      E2(-.75, 0, .55, 1.3, '#f0a497'); E2(-.42, 0, .2, 1.1, 'rgba(255,200,185,.45)');               // 鼻中膈
+      E2(.52, .42, .42, .3, '#e6857a'); E2(.46, .38, .3, .2, '#f09a8e');                              // 下鼻甲
+      E2(.6, -.32, .32, .22, '#e27e74'); E2(.55, -.35, .22, .14, '#ee968a');                         // 中鼻甲
+      E2(0, .62, .5, .14, 'rgba(255,255,255,.18)');                                                   // 鼻涕反光
+    } else if (i === 1) {   // 咽部：上方是軟顎的弧，後咽壁有淋巴顆粒，往下的通道
+      hole(.34, .24, 0, .12);
+      g.fillStyle = '#f2a99c'; g.beginPath(); g.ellipse(0, -.55 * k, .9 * k, .38 * k, 0, 0, Math.PI); g.fill();   // 軟顎
+      g.strokeStyle = '#c96a62'; g.lineWidth = .02 * k; g.beginPath(); g.ellipse(0, -.55 * k, .9 * k, .38 * k, 0, .2, Math.PI - .2); g.stroke();
+      for (const [x, y] of [[-.5, .2], [-.35, .45], [.42, .3], [.55, .05], [-.6, -.05], [.25, .55]]) E2(x, y, .06, .05, 'rgba(240,150,140,.9)');
+    } else if (i === 2) {   // 喉部：上方一片弧形的會厭，下面是黑洞
       hole(.3, .2, 0, .08);
       g.fillStyle = '#f5b9aa'; g.beginPath(); g.moveTo(-.42 * k, -.05 * k);
       g.quadraticCurveTo(0, -.55 * k, .42 * k, -.05 * k); g.quadraticCurveTo(0, -.22 * k, -.42 * k, -.05 * k); g.fill();
       g.strokeStyle = '#c46c64'; g.lineWidth = .02 * k; g.beginPath(); g.moveTo(-.42 * k, -.05 * k); g.quadraticCurveTo(0, -.55 * k, .42 * k, -.05 * k); g.stroke();
       E2(-.3, .38, .16, .1, '#e9988c'); E2(.3, .38, .16, .1, '#e9988c');
-    } else if (i === 2) {   // 聲帶：倒 V 的白色聲帶，中間三角形聲門
+    } else if (i === 3) {   // 聲帶：倒 V 的白色聲帶，中間三角形聲門
       const open = .75 + .25 * Math.sin(t * 1.6);       // 聲門一開一合（呼吸）
       g.fillStyle = '#070103'; g.beginPath(); g.moveTo(0, -.3 * k); g.lineTo(-.17 * open * k, .28 * k); g.lineTo(.17 * open * k, .28 * k); g.closePath(); g.fill();
       g.strokeStyle = '#f6f1ea'; g.lineWidth = .06 * k; g.lineCap = 'round';
@@ -203,7 +210,7 @@ export function createScope(env) {
       g.beginPath(); g.moveTo(.06 * k, -.32 * k); g.lineTo(.3 * k, .32 * k); g.stroke();
       E2(-.2, .42, .11, .09, '#efa597'); E2(.2, .42, .11, .09, '#efa597');
       g.fillStyle = '#f5b9aa'; g.beginPath(); g.ellipse(0, -.62 * k, .4 * k, .14 * k, 0, Math.PI, 0); g.fill();
-    } else {                // 氣管：一圈一圈的氣管環，深處是隆突
+    } else if (i === 99) {  // （舊的氣管關，保留不用）
       for (let j = 5; j >= 1; j--) {
         const rr = j * .17;
         g.strokeStyle = `rgba(250,232,220,${.25 + .12 * (6 - j)})`; g.lineWidth = .035 * k;
@@ -315,7 +322,7 @@ export function scopeIntro(canvas, beep) {
     const RR = (x, y, w, h, c) => { o.fillStyle = c; o.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
     const cl = v => Math.max(0, Math.min(1, v)), ez = v => v * v * (3 - 2 * v);
     const t0 = performance.now(), END = 4.0;
-    const mouth = { x: 104, y: 49 };
+    const mouth = { x: 101, y: 40 };   // 鼻孔（經鼻插入）
     let beeped = false;
     (function frame(now) {
       const tt = (now - t0) / 1000;
@@ -327,14 +334,14 @@ export function scopeIntro(canvas, beep) {
       RR(30, 52, 70, 8, '#7fc3c9'); RR(30, 52, 70, 2, '#a6dbe0');              // 蓋被子的身體
       RR(98, 46, 26, 13, '#f1c7a0'); RR(118, 44, 8, 15, '#3a2a20');              // 頭＋頭髮
       RR(100, 41, 5, 6, '#f1c7a0'); RR(101, 40, 3, 2, '#e8b48d');                 // 鼻子
-      RR(105, 46, 6, 3, '#4a0f14'); RR(105, 46, 6, 1, '#7a2a2a');                 // 張開的嘴
-      RR(106, 44, 4, 3, '#2f6fbf');                                              // 咬口器
+      RR(105, 47, 6, 2, '#b8706a');                                              // 嘴巴（閉著）
+      RR(101, 40, 2, 1, '#4a0f14');                                              // 鼻孔
       RR(96, 50, 4, 6, '#f1c7a0');                                               // 下巴
       RR(118, 57, 18, 4, '#ffffff');                                             // 枕頭
       // fiberscope：拿在手上，管子慢慢伸進嘴巴
       const ins = ez(cl((tt - .5) / 1.6));
       const hx = 150 - ins * 22, hy = 14 + ins * 6;
-      const tipX = 150 + (mouth.x - 150) * ins, tipY = 20 + (mouth.y + 2 - 20) * ins;
+      const tipX = 150 + (mouth.x - 150) * ins, tipY = 20 + (mouth.y - 20) * ins;
       o.strokeStyle = '#151515'; o.lineWidth = 2.2; o.lineCap = 'round';
       o.beginPath(); o.moveTo(hx, hy + 6); o.bezierCurveTo(hx - 4, hy + 18, tipX + 18, tipY - 22, tipX, tipY); o.stroke();
       o.strokeStyle = '#151515'; o.lineWidth = 1.6; o.beginPath(); o.moveTo(hx + 4, hy + 2); o.bezierCurveTo(hx + 26, hy - 2, 186, 30, 192, 40); o.stroke();
@@ -348,7 +355,7 @@ export function scopeIntro(canvas, beep) {
       c2.imageSmoothingEnabled = false; c2.fillStyle = '#000'; c2.fillRect(0, 0, W, H);
       c2.drawImage(off, W / 2 - fx * sc, H / 2 - fy * sc, PW * sc, PH * sc);
       c2.textAlign = 'center'; c2.font = `900 ${Math.round(H * .05)}px "Noto Sans TC",sans-serif`;
-      if (tt < 2.3) { c2.fillStyle = 'rgba(255,255,255,.9)'; c2.fillText('🔦 放入 Fiberscope……', W / 2, H * .9); }
+      if (tt < 2.3) { c2.fillStyle = 'rgba(255,255,255,.9)'; c2.fillText('🔦 經鼻放入 Fiberscope……', W / 2, H * .9); }
       // 轉場：圓形視野收進來
       const iris = cl((tt - 2.9) / .9);
       if (iris > 0) {

@@ -161,8 +161,8 @@ summary{cursor:pointer;font-weight:700;font-size:16px;padding:6px 0}
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
-import { connect, IS_DEMO } from './common.js?v=1209e';
-import { createStage, showImage, glitchTo, glitchSound } from './showfx.js?v=1209e';
+import { connect, IS_DEMO } from './common.js?v=1212a';
+import { createStage, showImage, glitchTo, glitchSound } from './showfx.js?v=1212a';
 let phStage=null, phShown=null, phQ=Promise.resolve(), actx=null;
 function hostShow(st){
   const box=document.getElementById('phPrev');
@@ -187,7 +187,7 @@ $('preset').onchange=()=>{ const p=PRESETS[$('preset').value]; if(!p) return; $(
 $('preset').value='0'; $('preset').onchange();
 
 /* ---------- QR ---------- */
-const voteUrl = new URL('index.html?v=1209e', location.href).href;
+const voteUrl = new URL('index.html?v=1212a', location.href).href;
 $('voteUrl').textContent = voteUrl; $('fullUrl').textContent = voteUrl;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent='（QR code 載入失敗，請直接分享上面的網址）'; } }
 makeQR($('qr'),300);
@@ -228,6 +228,24 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/game/state).data.round == request.resource.data.round;
       allow delete: if false;
     }
+
+    // 插管遊戲：每支手機的累計點擊數（只能在插管遊戲進行中寫入）
+    match /taps/{tapId} {
+      allow read: if true;
+      allow create, update: if
+           request.resource.data.keys().hasOnly(['round', 'u', 'd', 'l', 'r', 'f', 't'])
+        && request.resource.data.round is string
+        && request.resource.data.u is int && request.resource.data.u >= 0 && request.resource.data.u <= 50000
+        && request.resource.data.d is int && request.resource.data.d >= 0 && request.resource.data.d <= 50000
+        && request.resource.data.l is int && request.resource.data.l >= 0 && request.resource.data.l <= 50000
+        && request.resource.data.r is int && request.resource.data.r >= 0 && request.resource.data.r <= 50000
+        && request.resource.data.f is int && request.resource.data.f >= 0 && request.resource.data.f <= 50000
+        && request.resource.data.t == request.time
+        && tapId.matches(request.resource.data.round + '_[A-Za-z0-9]+')
+        && get(/databases/$(database)/documents/game/state).data.status == 'steer'
+        && get(/databases/$(database)/documents/game/state).data.round == request.resource.data.round;
+      allow delete: if false;
+    }
   }
 }`;
 }
@@ -263,14 +281,14 @@ function setMsg(t,cls=''){ $('msg').className='msg '+cls; $('msg').textContent=t
 function renderLive(){
   const st=state, opts=Array.isArray(st.options)?st.options:['','','',''];
   const total=counts.reduce((a,b)=>a+b,0);
-  $('liveTitle').textContent = (st.status==='idle'||st.status==='show'||st.status==='alarm') ? '等待下一題（觀眾手機顯示「等待中」）' : (st.title||'');
-  $('bars').innerHTML = (st.status==='idle'||st.status==='show'||st.status==='alarm') ? '' : opts.map((o,i)=>{
+  $('liveTitle').textContent = (st.status==='idle'||st.status==='show'||st.status==='alarm'||st.status==='rewind'||st.status==='tbc'||st.status==='steer'||st.status==='steer_done') ? '等待下一題（觀眾手機顯示「等待中」）' : (st.title||'');
+  $('bars').innerHTML = (st.status==='idle'||st.status==='show'||st.status==='alarm'||st.status==='rewind'||st.status==='tbc'||st.status==='steer'||st.status==='steer_done') ? '' : opts.map((o,i)=>{
     const pct = total? Math.round(counts[i]/total*100):0;
     return `<div class="bar ${st.status==='closed'&&st.result===i+1?'win':''}"><div class="n">${MK(i)}</div>
       <div class="track"><div class="fill c${i+1}" style="width:${Math.max(pct,2)}%">${esc(o)}</div></div>
       <div class="cnt">${counts[i]} 票<br><span style="font-size:13px;color:var(--muted)">${pct}%</span></div></div>`;
   }).join('');
-  $('total').textContent = (st.status==='idle'||st.status==='show'||st.status==='alarm')?'':`共 ${total} 票`;
+  $('total').textContent = (st.status==='idle'||st.status==='show'||st.status==='alarm'||st.status==='rewind'||st.status==='tbc'||st.status==='steer'||st.status==='steer_done')?'':`共 ${total} 票`;
   $('result').textContent = st.status==='closed' && st.result ? `🏆 結果：${MK(st.result-1)} ${opts[st.result-1]}${st.tie?'（平手，抽籤決定）':''}` : '';
   $('endBtn').disabled = !(st.status==='open' && canHost());
   $('startBtn').disabled = !canHost();
@@ -325,7 +343,7 @@ $('botBtn').onclick=()=>{
 };
 const phSet=async(patch,ok)=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
   try{ await api.setState(patch); $('phMsg').className='msg ok'; $('phMsg').textContent=ok; }catch(e){ $('phMsg').className='msg err'; $('phMsg').textContent='❌ '+e.message+'（是不是還沒用主持人帳號登入？）'; } };
-const bustImg=s=>(!s||/[?]|^(data:|blob:|https?:)/.test(s))? s : s+'?v=1209e';
+const bustImg=s=>(!s||/[?]|^(data:|blob:|https?:)/.test(s))? s : s+'?v=1212a';
 $('phShowA').onclick=()=>phSet({status:'show',img:bustImg($('phA').value.trim()),fx:'fade',caption:$('phCap').value.trim(),round:'show'+Date.now().toString(36)},'✅ 大家手機上正在顯示 A');
 $('phToB').onclick=()=>phSet({status:'show',img:bustImg($('phB').value.trim()),fx:'glitch',caption:$('phCap').value.trim()},'✅ ⚡ 已經變成 B');
 $('phEnd').onclick=()=>phSet({status:'idle'},'✅ 展示結束，手機回到等待畫面');
