@@ -349,11 +349,13 @@ body.view #title.standby .row,body.view #title.standby #lockMsg,body.view #title
 /* =================== VOTE BACKEND =================== */
 // ?view=1：觀眾手機上的「觀看版」，畫面由大螢幕同步過來，不自己連線
 const VIEW=new URLSearchParams(location.search).has('view');
+// ?fast=1 → 快速同步（反應快，但很耗 Firebase 額度；測試用，或升級付費方案後正式用）
+const FAST=new URLSearchParams(location.search).has('fast');
 if(VIEW) document.body.classList.add('view');
 if(VIEW) document.getElementById('title').classList.add('standby');
 let api=null, backendMode='offline';
 if(!VIEW){ try{
-  const m = await import('./common.js?v=1212e');
+  const m = await import('./common.js?v=1212h');
   api = await m.connect();
   backendMode = api.mode;
 }catch(e){ console.warn('投票系統未連線，改用主持人手動選',e); api=null; } }
@@ -366,7 +368,7 @@ function updateGate(){
   if(gateOK()){ b.textContent='▶ 進入醫院'; $('lockMsg').style.display='none';
     // 開場待機：手機也顯示「R1 修煉場」
     let onTitle=true; try{ onTitle=(mode==='title'); }catch(e){}
-    if(onTitle && api && api.isHost() && !STANDBY_SENT){ STANDBY_SENT=true; api.setState({status:'idle',vit:null,view:{standby:true}}).catch(()=>{}); } }
+    if(onTitle && api && api.isHost() && !STANDBY_SENT){ STANDBY_SENT=true; api.setState({status:'idle',vit:null,fast:FAST,view:{standby:true,map:null,roam:false,ev:null}}).catch(()=>{}); } }
   else { b.textContent='🔒 主持人登入後開始'; $('lockMsg').style.display=''; }
 }
 function updateNet(){
@@ -390,7 +392,7 @@ $('sndBtn').onclick=()=>{ sound=!sound; $('sndBtn').textContent=sound?'🔊':'�
 $('fsBtn').onclick=()=>{ try{ document.fullscreenElement? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){} };
 
 /* =================== QR =================== */
-const voteUrl = new URL('index.html?v=1212e'+(new URLSearchParams(location.search).has('demo')?'&demo=1':''), location.href).href;
+const voteUrl = new URL('index.html?v=1212h'+(new URLSearchParams(location.search).has('demo')?'&demo=1':''), location.href).href;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent=voteUrl; } }
 function showQR(){ makeQR($('qrBig'),600); $('qrUrl').textContent=voteUrl; $('qrOv').classList.add('on'); }
 $('qrBtn').onclick=showQR; $('qrBtn2').onclick=showQR;
@@ -538,7 +540,7 @@ const PUB={last:0,timer:null,ev:null,n:0,pos:''};
 function viewSnap(){
   return {map:M?M.id:null,r:P.r,c:P.c,dir:P.dir,gen:GEN,door:doorOpen,stage:STAGE,orp:!!OR_PATIENT,
     cart:{m:CART.map||null,r:CART.r,c:CART.c,d:CART.dir,on:!!CART.on,p:!!CART.patient},
-    w:Math.round(WORLD.sec),dim:$('wrap').classList.contains('dim'),roam:!!(M&&M.id==='outside'),ev:PUB.ev};
+    w:Math.round(WORLD.sec),dim:$('wrap').classList.contains('dim'),roam:!!(M&&M.id==='outside'),ev:PUB.ev,standby:false};
 }
 function pubView(evName,arg){
   if(VIEW || !api || !api.isHost()) return;
@@ -1452,7 +1454,7 @@ async function nextGen(){
 }
 
 /* ---------- 惡化程度（大螢幕控制，同步到手機） ---------- */
-let MON=null; import('./monitor.js?v=1212e').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
+let MON=null; import('./monitor.js?v=1212h').then(m=>MON=m).catch(e=>console.warn('monitor 載入失敗',e));
 const SEV={base:0,rate:0,at:performance.now(),k:0,q:false};   // q = 靜音（不再警報）
 function sevNow(){ return Math.min(1.05,Math.max(0,SEV.base+SEV.rate*(performance.now()-SEV.at)/1000)); }
 async function sevSet(rate,s=null,push=true){
@@ -1480,8 +1482,9 @@ function sevShow(){
 let SCOPE=null, SCOPEMOD=null;
 async function intubateGame(){
   held=null;
-  if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212e');
-  if(!SCOPE) SCOPE=SCOPEMOD.createScope({api,isHost:()=>!!(api&&api.isHost()),beep,chime,pub:sc=>{ if(api&&api.isHost()) api.setState({scope:sc}).catch(()=>{}); },
+  if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212h');
+  if(api && api.isHost()) api.setState({fast:FAST}).catch(()=>{});
+  if(!SCOPE) SCOPE=SCOPEMOD.createScope({api,fast:FAST,isHost:()=>!!(api&&api.isHost()),beep,chime,pub:sc=>{ if(api&&api.isHost()) api.setState({scope:sc}).catch(()=>{}); },
     getActx:()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} return actx; },soundOn:()=>sound});
   if(!(api && api.isHost())) showHint('⚠️ 主持人沒登入：手機不會同步，只能用鍵盤方向鍵＋空白鍵操作',5000);
   pubView('scope');
@@ -1744,10 +1747,10 @@ function bigBang(who='aunt',label='▶ 開始投票',noButton=false){
 }
 
 /* =================== 照片展示（A → 故障 → B） =================== */
-let FX=null; import('./showfx.js?v=1212e').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
+let FX=null; import('./showfx.js?v=1212h').then(m=>FX=m).catch(e=>console.warn('showfx 載入失敗',e));
 let photoStage=null;
 // 照片加版本號，避免手機／瀏覽器一直顯示舊照片（換照片後把 PHOTO_V 改掉即可）
-const PHOTO_V='1212e';
+const PHOTO_V='1212h';
 const bustImg=s=>(!s||/[?]|^(data:|blob:)/.test(s))? s : s+'?v='+PHOTO_V;
 async function photoScene(a,b,caption='',endLabel='▶ 繼續'){
   if(!FX) return;
@@ -1996,7 +1999,7 @@ $('startBtn').onclick=async()=>{
 let VQ=Promise.resolve(), VSEEN=false, VLASTEV=null, VCUR=null; let VLAST_ST=null;
 const ROAM={on:false,hero:+(localStorage.getItem('ane_r1')||0)};
 window.__viewState=(st)=>{ if(!VIEW) return; VLAST_ST=st; viewScope(st); const v=st&&st.view;
-  const sb=!v || !!v.standby; $('title').classList.toggle('standby',sb);
+  const sb=!v || !v.map; $('title').classList.toggle('standby',sb);   // 沒有地圖＝還在開場待機
   if(sb){ VSEEN=false; VCUR=null; return; }
   if(!v.map) return;
   if(VCUR && JSON.stringify(v)===JSON.stringify(VCUR)) return;     // 沒變就不用處理
@@ -2011,7 +2014,7 @@ let VSCOPE=null;
 async function viewScope(st){
   const s2=st&&st.status;
   if(s2==='steer' || s2==='steer_done'){
-    if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212e');
+    if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212h');
     if(!VSCOPE) VSCOPE=SCOPEMOD.createScope({api:null,isHost:()=>false,beep,chime,getActx:()=>null,soundOn:()=>false});
     if($('doorFx').classList.contains('on') && !VSCOPE.viewing) return;   // 進場動畫還在播
     VSCOPE.viewShow(); if(st.scope) VSCOPE.viewSet(st.scope,st);
@@ -2055,7 +2058,7 @@ async function viewEvent(ev){
   switch(ev.n){
     case 'door': await doorCinematic(); break;
     case 'ordoor': await orDoorCinematic(); break;
-    case 'scope': { if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212e'); await SCOPEMOD.scopeIntro($('doorFx'),beep); $('doorFx').classList.remove('on'); $('doorFx').style.opacity='0'; if(VLAST_ST) viewScope(VLAST_ST); break; }
+    case 'scope': { if(!SCOPEMOD) SCOPEMOD=await import('./scope.js?v=1212h'); await SCOPEMOD.scopeIntro($('doorFx'),beep); $('doorFx').classList.remove('on'); $('doorFx').style.opacity='0'; if(VLAST_ST) viewScope(VLAST_ST); break; }
     case 'bang': { bubble(ev.a||'aunt','!',99999); const b=$('bang'); b.classList.add('on'); setTimeout(()=>b.classList.add('small'),1800); break; }
     case 'bangoff': $('bang').classList.remove('on','small'); bubbles=bubbles.filter(x=>x.kind!=='!'); break;
     case 'xfer': { const a=ev.a; if(!a) break; if(a.toTable) CART.patient=false; else OR_PATIENT=false;
@@ -2095,7 +2098,7 @@ function loop(now){
   const dt=Math.min(.05,(now-last)/1000); last=now; t+=dt;
   if(mode!=='rewind'){ update(dt); dlgTick(dt); recTick(dt); } vitalsTick(dt); render();
   // 主角走動：每 4 秒同步一次位置到手機（只在有移動時）
-  if(!VIEW && mode!=='rewind' && M && (M.id+P.r+','+P.c)!==PUB.pos && now-PUB.last>4000) pubView();
+  if(!VIEW && mode!=='rewind' && M && (M.id+P.r+','+P.c)!==PUB.pos && now-PUB.last>(FAST?800:4000)) pubView();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

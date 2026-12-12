@@ -26,7 +26,6 @@ export function createScope(env) {
     <div class="sc-right">
       <div class="sc-spo2"><i>SpO₂</i><b id="scSp">99</b></div>
       <div class="sc-depth"><i>深度</i><div class="sc-dt"><i id="scDp"></i></div></div>
-      <div class="sc-ppl" id="scPpl">👆 0 人在點</div>
     </div>
     <div class="sc-msg" id="scMsg"></div>
     <div class="sc-win" id="scWin"><div class="t">🎉 插管成功！</div><canvas id="scCap" width="900" height="160"></canvas>
@@ -89,15 +88,15 @@ export function createScope(env) {
     if (!running) return;
     const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; const t = (now - t0) / 1000;
     // 能量衰減
-    for (const k of KEYS) { E[k] *= Math.exp(-dt / 1.1); shown[k] += (E[k] - shown[k]) * Math.min(1, dt * 8); }
+    for (const k of KEYS) { E[k] *= Math.exp(-dt / (env.fast ? .45 : .7)); shown[k] += (E[k] - shown[k]) * Math.min(1, dt * 8); }
     if (!done && trans <= 0) {
       const dirSum = E.u + E.d + E.l + E.r + 1e-6;
-      const part = Math.min(1, dirSum / 10);                       // 點的人越多越快（有上限）
+      const part = Math.min(1, dirSum / 7);                       // 點的人越多越快（有上限）
       cam.x += (E.r - E.l) / dirSum * part * .42 * dt;
       cam.y += (E.d - E.u) / dirSum * part * .42 * dt;
       const lim = 1.05; cam.x = Math.max(-lim, Math.min(lim, cam.x)); cam.y = Math.max(-lim, Math.min(lim, cam.y));
       const tg = target(t), px = tg.x - cam.x, py = tg.y - cam.y, dist = Math.hypot(px, py);
-      const all = dirSum + E.f, fp = E.f / all * Math.min(1, E.f / 6);
+      const all = dirSum + E.f, fp = E.f / all * Math.min(1, E.f / 4);
       const aligned = dist < .2;
       if (fp > .12) {
         if (aligned) { depth += fp * .38 * dt; red = Math.max(0, red - dt); }
@@ -115,14 +114,13 @@ export function createScope(env) {
     }
     if (trans > 0) trans = Math.max(0, trans - dt * 1.4);
     shake = Math.max(0, shake - dt);
-    if (!done && env.pub && now - lastPub > 2000) { lastPub = now; env.pub(snap()); }
+    if (!done && env.pub && now - lastPub > (env.fast ? 400 : 1500)) { lastPub = now; env.pub(snap()); }
     draw(t);
     // HUD
     const mx = Math.max(6, ...KEYS.map(k => shown[k]));
     ov.querySelectorAll('.sc-bar').forEach(el => { const k = el.dataset.k; el.querySelector('i').style.height = Math.min(100, shown[k] / mx * 100) + '%'; el.classList.toggle('top', shown[k] >= mx * .999 && shown[k] > 1); });
     $('scSp').textContent = Math.round(spo2); $('scSp').parentElement.classList.toggle('bad', spo2 < 90);
     $('scDp').style.width = Math.min(100, depth * 100) + '%';
-    $('scPpl').textContent = `👆 ${devices} 人在點`;
     requestAnimationFrame(frame);
   }
   function cough() {
@@ -287,7 +285,7 @@ export function createScope(env) {
   function viewFrame(now) {
     if (!viewing) return;
     const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; const t = (now - t0) / 1000;
-    const k = Math.min(1, dt * 1.6);
+    const k = Math.min(1, dt * 3);
     cam.x += (VT.x - cam.x) * k; cam.y += (VT.y - cam.y) * k; depth += (VT.dp - depth) * k; red += (VT.rd - red) * Math.min(1, dt * 4); spo2 = VT.sp;
     if (trans > 0) trans = Math.max(0, trans - dt * 1.4);
     draw(t);

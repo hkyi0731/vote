@@ -145,7 +145,7 @@ body.has-vit header #sndChip{margin-top:2px}
   <div id="conn">連線中…</div>
   <button id="sndChip">🔇 點一下開啟警報音效</button>
 </header>
-<div id="gvWrap"><iframe id="gv" src="game.html?view=1&v=1212e" title="遊戲畫面" scrolling="no"></iframe></div>
+<div id="gvWrap"><iframe id="gv" src="game.html?view=1&v=1212h" title="遊戲畫面" scrolling="no"></iframe></div>
 <div id="r1Card"><div class="cd"><div class="av" id="rcAv"></div><h3 id="rcN"></h3><p id="rcT"></p><button id="rcGo">關閉</button></div></div>
 <div id="toast"></div>
 <div id="mon"><div class="mh"><span>🖥️ 病人 Monitor</span><b id="mAl"></b></div>
@@ -157,14 +157,14 @@ body.has-vit header #sndChip{margin-top:2px}
   <div class="wait"><div class="big">⏳</div><b>連線中…</b></div>
 </main>
 <div id="showWrap"><div id="showBox"></div><div id="showCap"></div></div>
-<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1212e</span></footer>
+<footer>不用登入・請保持這個頁面開著，題目出來會自動跳出<br><span style="opacity:.6">版本 1212h</span></footer>
 
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
-import { connect, IS_DEMO } from './common.js?v=1212e';
-import { createStage, showImage, glitchTo } from './showfx.js?v=1212e';
-import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1212e';
+import { connect, IS_DEMO } from './common.js?v=1212h';
+import { createStage, showImage, glitchTo } from './showfx.js?v=1212h';
+import { sevToVitals, ecgVal, plethVal, makeSev } from './monitor.js?v=1212h';
 
 /* ---------- 音效（手機）：第一次點畫面就解鎖 ---------- */
 let AC=null, sndOn=false, flatOsc=null;
@@ -304,10 +304,10 @@ let tapC={u:0,d:0,l:0,r:0,f:0}, tapRound=null, tapDirty=false, tapTimer=null, ta
 const tapSum=()=>tapC.u+tapC.d+tapC.l+tapC.r+tapC.f;
 function startTaps(round){
   if(tapRound!==round){ tapRound=round; try{ tapC=JSON.parse(localStorage.getItem('ane_taps_'+round))||{u:0,d:0,l:0,r:0,f:0}; }catch(e){ tapC={u:0,d:0,l:0,r:0,f:0}; } }
-  if(!tapTimer) tapTimer=setInterval(flushTaps,1500);   // 每 1.5 秒送一次累計數字
+  if(!tapTimer){ const loop=()=>{ tapTimer=setTimeout(async()=>{ await flushTaps(); if(tapTimer) loop(); }, state.fast?300:1000); }; loop(); }   // 平常每 1 秒送一次；快速模式每 0.3 秒
 }
 async function flushTaps(){
-  if(state.status!=='steer'||state.round!==tapRound){ if(state.status!=='steer'){ clearInterval(tapTimer); tapTimer=null; } return; }
+  if(state.status!=='steer'||state.round!==tapRound){ if(state.status!=='steer'){ clearTimeout(tapTimer); tapTimer=null; } return; }
   if(!tapDirty||tapBusy) return;
   tapDirty=false; tapBusy=true;
   const c=document.getElementById('stCnt');
@@ -351,7 +351,7 @@ function render(){
   document.body.classList.toggle('st-alarm',st.status==='alarm');
   if(st.status==='steer'){ const lvEl=document.getElementById('stLv'); if(lvEl) lvEl.textContent=`🔦 第 ${st.level||1} / ${st.levels||4} 關：${st.lname||''}`; }
   const roaming=!!(st.view && st.view.roam) && !['open','closed','steer','steer_done','alarm','rewind','tbc','show'].includes(st.status);
-  const standby=(!st.view || !!st.view.standby) && !['open','closed','steer','steer_done','alarm','rewind','tbc','show'].includes(st.status);
+  const standby=(!st.view || !st.view.map) && !['open','closed','steer','steer_done','alarm','rewind','tbc','show'].includes(st.status);
   const key=[st.status,st.round,st.result,st.tie,(st.options||[]).join('|'),roaming,standby].join('#');
   if(key===viewKey) return;          // 只有生命徵象更新：不要重畫投票按鈕
   viewKey=key;
