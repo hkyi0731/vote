@@ -1,7 +1,8 @@
 // 麻醉科忘年會投票系統 — 共用程式（Firebase 模式 / Demo 模式）
 // 不需要修改這個檔案。
 
-export const IS_DEMO = !window.FIREBASE_CONFIG;
+// 網址加 ?demo=1 → 排練模式：不連 Firebase、不用登入，只在同一台電腦的分頁之間同步（不會影響正式的手機）
+export const IS_DEMO = !window.FIREBASE_CONFIG || new URLSearchParams(location.search).has('demo');
 
 function makeDeviceId(){
   try{
@@ -88,7 +89,8 @@ async function firebaseBackend(cfg){
   const stateRef = F.doc(db,'game','state');
   const authCbs=[]; let user=null;
   A.onAuthStateChanged(auth, u=>{ user=u; authCbs.forEach(f=>f(u)); });
-  const hostEmail = (window.HOST_EMAIL||'').trim().toLowerCase();
+  // 可以有好幾個主持人：config.js 裡用逗號隔開，例如 "a@gmail.com, b@gmail.com"
+  const hostEmails = (window.HOST_EMAIL||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
   return {
     mode:'firebase',
     onState(cb, onErr, opts={}){
@@ -127,6 +129,6 @@ async function firebaseBackend(cfg){
     async signIn(){ await A.signInWithPopup(auth, new A.GoogleAuthProvider()); },
     async signOut(){ await A.signOut(auth); },
     onAuth(cb){ authCbs.push(cb); cb(user); },
-    isHost(){ return !!user && (!hostEmail || (user.email||'').toLowerCase()===hostEmail); },
+    isHost(){ return !!user && (!hostEmails.length || hostEmails.includes((user.email||'').toLowerCase())); },
   };
 }

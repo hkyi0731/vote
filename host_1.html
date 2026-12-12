@@ -161,8 +161,8 @@ summary{cursor:pointer;font-weight:700;font-size:16px;padding:6px 0}
 <script src="config.js"></script>
 <script type="module">
 function MK(i){ const m=(typeof state!=='undefined'&&state&&state.marks)||null; return (m&&m[i])||'①②③④'[i]; }
-import { connect, IS_DEMO } from './common.js?v=1212a';
-import { createStage, showImage, glitchTo, glitchSound } from './showfx.js?v=1212a';
+import { connect, IS_DEMO } from './common.js?v=1212b';
+import { createStage, showImage, glitchTo, glitchSound } from './showfx.js?v=1212b';
 let phStage=null, phShown=null, phQ=Promise.resolve(), actx=null;
 function hostShow(st){
   const box=document.getElementById('phPrev');
@@ -187,7 +187,7 @@ $('preset').onchange=()=>{ const p=PRESETS[$('preset').value]; if(!p) return; $(
 $('preset').value='0'; $('preset').onchange();
 
 /* ---------- QR ---------- */
-const voteUrl = new URL('index.html?v=1212a', location.href).href;
+const voteUrl = new URL('index.html?v=1212b', location.href).href;
 $('voteUrl').textContent = voteUrl; $('fullUrl').textContent = voteUrl;
 function makeQR(el,size){ el.innerHTML=''; try{ new QRCode(el,{text:voteUrl,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ el.textContent='（QR code 載入失敗，請直接分享上面的網址）'; } }
 makeQR($('qr'),300);
@@ -210,7 +210,7 @@ service cloud.firestore {
     match /game/state {
       allow read: if true;
       allow write: if request.auth != null
-                   && request.auth.token.email == "${email||'你的Gmail'}";
+                   && request.auth.token.email in [${(email||'你的Gmail').split(',').map(x=>'"'+x.trim()+'"').join(', ')}];
     }
 
     // 選票：任何人都能投（不用登入），但只能投 1~4，而且只能在開放時間投目前這一題
@@ -343,7 +343,7 @@ $('botBtn').onclick=()=>{
 };
 const phSet=async(patch,ok)=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
   try{ await api.setState(patch); $('phMsg').className='msg ok'; $('phMsg').textContent=ok; }catch(e){ $('phMsg').className='msg err'; $('phMsg').textContent='❌ '+e.message+'（是不是還沒用主持人帳號登入？）'; } };
-const bustImg=s=>(!s||/[?]|^(data:|blob:|https?:)/.test(s))? s : s+'?v=1212a';
+const bustImg=s=>(!s||/[?]|^(data:|blob:|https?:)/.test(s))? s : s+'?v=1212b';
 $('phShowA').onclick=()=>phSet({status:'show',img:bustImg($('phA').value.trim()),fx:'fade',caption:$('phCap').value.trim(),round:'show'+Date.now().toString(36)},'✅ 大家手機上正在顯示 A');
 $('phToB').onclick=()=>phSet({status:'show',img:bustImg($('phB').value.trim()),fx:'glitch',caption:$('phCap').value.trim()},'✅ ⚡ 已經變成 B');
 $('phEnd').onclick=()=>phSet({status:'idle'},'✅ 展示結束，手機回到等待畫面');
